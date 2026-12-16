@@ -231,13 +231,27 @@ def training(q=None):
     return actors, neutral, ground
 
 
+def battle_tile(q):
+    t = q["initial"].get("practiceTile") if q else None
+    if isinstance(t, dict) and t.get("level") == 0:
+        x, y = t.get("x"), t.get("y")
+        if all(type(v) is int and 1 <= v <= 248 for v in (x, y)):
+            return (x, y)
+    return None
+
+
 def scenario(q=None):
-    return encode(training(q), q is None)
+    return encode(training(q), q is None, battle_tile(q))
 
 
-def encode(rosters, demo):
+def encode(rosters, demo, tile=None):
     """HotA 1.8.1 internal training encounter. Only validated numeric roster fields."""
     actors, neutral, ground = rosters
+    # H3M hero and garrison templates place the visitable cell one column left of the object origin.
+    tx, ty = tile if tile is not None else ((17, 17) if neutral else (18, 18))
+    dim = next(d for d in (36, 72, 108, 144, 180, 216, 252) if max(tx, ty) + 3 < d)
+    cx, cy = tx + 1, ty
+    remote = (dim - 5, dim - 5) if max(tx, ty) < dim - 10 else (4, 4)
 
     def army(slots):
         for i in range(7):
@@ -271,7 +285,7 @@ def encode(rosters, demo):
     put(31, 0, 0)
     u32(0)
     put(1)
-    u32(36)
+    u32(dim)
     put(0)
     string("Playground")
     string("20 Pikemen vs 30 Goblins" if demo else "H3Cast practice")
@@ -313,7 +327,7 @@ def encode(rosters, demo):
     for _ in range(215):
         put(1, 0)
         u32(1)
-    for j in range(1296):
+    for j in range(dim * dim):
         put(ground, {1: 12, 11: 0}.get(ground, 49), 0, 0, 0, 0, (j * 7 % 5) & 3)
     u32(2 + neutral)
     for a in actors:
@@ -338,7 +352,12 @@ def encode(rosters, demo):
     u32(2 + neutral)
     for n, a in enumerate(actors):
         dummy = n and neutral
-        put(31 if dummy else 18 + n, 30 if dummy else 18, 0)
+        if dummy:
+            put(*remote, 0)
+        elif neutral:
+            put(cx, cy + 1, 0)
+        else:
+            put(cx - 1 + n, cy, 0)
         u32(n)
         zeros(5)
         u32(n + 1)
@@ -364,7 +383,7 @@ def encode(rosters, demo):
         put(0, 0)
         u32(1)
     if neutral:
-        put(18, 17, 0)
+        put(cx, cy, 0)
         u32(2)
         zeros(5)
         u32(1)
@@ -443,7 +462,7 @@ class Arena:
         else:
             raise ValueError("mode")
         rosters = training(q)
-        plan = encode(rosters, q is None)
+        plan = encode(rosters, q is None, battle_tile(q))
         neutral = rosters[1]
         with self.lock:
             if self.busy:

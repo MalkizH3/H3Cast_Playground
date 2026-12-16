@@ -21,6 +21,10 @@ export function closePractice() {
   running = false;
 }
 export function openPractice(q) {
+  const tile = q.initial.practiceTile;
+  $("terrainHint").textContent = tile
+    ? "Pole celu (" + tile.x + ", " + tile.y + ") · teren eksperymentalny."
+    : "Brak jednoznacznego pola celu · teren zastępczy.";
   const id = ++generation;
   const available =
     !q.ended &&

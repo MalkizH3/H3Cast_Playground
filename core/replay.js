@@ -1,9 +1,12 @@
 import { key, sides } from "./units.js";
+import { locationReader } from "./location.js";
 export function parse(entries) {
+  const locate = locationReader();
   let db = Object.create(null),
     out = [],
     active = new Map();
   for (let { kind, payload: p, source, seq } of entries) {
+    const tile = locate(kind, p, source);
     enrich({ kind, payload: p, source }, db);
     if (!kind.startsWith("battle.")) continue;
     let id = source + "|" + (kind === "battle.started" ? p.id : p.battle),
@@ -13,7 +16,7 @@ export function parse(entries) {
         p[k].stacks.map((s) => ({ ...s, side, hex: s.position })),
       );
       v = {
-        p,
+        p: tile ? { ...p, practiceTile: tile } : p,
         source,
         heroes: Object.fromEntries(
           sides.map((k) => [
