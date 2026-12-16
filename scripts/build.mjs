@@ -11,6 +11,10 @@ process.chdir(fileURLToPath(new URL("../", import.meta.url)));
 const read = (f) => readFileSync(f, "utf8");
 const out = "dist";
 mkdirSync(out, { recursive: true });
+const nativeFiles = ["H3PGReceiver.dll", "H3PGHost.exe"];
+const nativeReady = nativeFiles.every((f) => existsSync("build/" + f));
+if (!nativeReady && nativeFiles.some((f) => existsSync(out + "/" + f)))
+  throw Error("Rebuild native components first");
 const replays = existsSync("local/replays.json")
   ? JSON.parse(read("local/replays.json"))
   : [];
@@ -38,19 +42,18 @@ mkdirSync(out + "/bridge", { recursive: true });
 for (const f of [
   "bridge/__init__.py",
   "bridge/session.py",
+  "bridge/hota.py",
+  "bridge/projection.py",
   "bridge/server.py",
   "Start-H3Cast.pyw",
 ])
   copyFileSync(f, out + "/" + f);
-const bin = ["build", "local/bin"].find((dir) =>
-  ["H3PGReceiver.dll", "H3PGHost.exe"].every((f) => existsSync(dir + "/" + f)),
-);
-if (bin)
-  for (const f of ["H3PGReceiver.dll", "H3PGHost.exe"])
-    copyFileSync(bin + "/" + f, out + "/" + f);
+if (nativeReady)
+  for (const file of nativeFiles)
+    copyFileSync("build/" + file, out + "/" + file);
 console.log(
-  "Playground 0.6.1 | powtórki:",
+  "Playground 0.7.0 | powtórki:",
   replays.length,
   "| x86:",
-  bin || "brak, zbuduj moduł natywny",
+  nativeReady ? "build" : "brak, zbuduj moduł natywny",
 );

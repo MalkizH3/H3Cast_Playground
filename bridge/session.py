@@ -1,3 +1,4 @@
+from .projection import projection
 import threading, time, secrets
 
 
@@ -56,16 +57,11 @@ class Session:
             if role == "engine":
                 if data.get("protocol") != 2 or data.get("offline") is not True:
                     raise ValueError("offline")
-                mode = data.get("mode", "game")
-                if mode not in ("game", "decode-x86"):
+                # The bundled receiver has no authority to claim game control.
+                mode = data.get("mode")
+                if mode != "decode-x86":
                     raise ValueError("mode")
                 if route == "poll":
-                    if (
-                        mode == "decode-x86"
-                        and self.mode == "game"
-                        and self.ready > now
-                    ):
-                        return {}
                     self.ready = now + 3
                     self.mode = mode
                     p = self.pending
@@ -83,48 +79,14 @@ class Session:
                         or p["status"] != "received"
                     ):
                         raise ValueError("ticket")
-                    q = p["q"]
-                    u = q["actor"]
-                    actual = [u[k] for k in ("side", "slot", "stack", "hex")]
-                    ok = (
-                        data.get("seq") == q["seq"]
-                        and data.get("round") == q["state"]["round"]
-                        and data.get("active") == actual
-                        and data.get("count") == len(q["state"]["stacks"])
-                        and data.get("alive") == u["alive"]
-                        and data.get("hp") == u["maxHp"] - u["healthLost"]
-                    )
+                    ok = data.get("projection") == p["expected"]
                     p["status"] = "decoded" if ok else "mismatch"
-                    return {"status": p["status"]}
-                if route == "ack" and mode == "game":
-                    p = self.pending
-                    if (
-                        not p
-                        or p.get("kind") != "game"
-                        or p["ticket"] != data["ticket"]
-                        or p["status"] != "received"
-                    ):
-                        raise ValueError("ticket")
-                    q = p["q"]
-                    ref = q["actor"]
-                    p["status"] = (
-                        "playing"
-                        if (
-                            data.get("control") is True
-                            and data.get("battle") == q["id"]
-                            and data.get("seq") == q["seq"]
-                            and data.get("active")
-                            == [ref["side"], ref["slot"], ref["stack"], ref["hex"]]
-                            and data.get("round") == q["state"]["round"]
-                        )
-                        else "mismatch"
-                    )
                     return {"status": p["status"]}
                 raise ValueError("engine")
             self.last = now
             if route == "ping":
                 return {
-                    "engine": self.ready > now and self.mode == "game",
+                    "engine": False,
                     "receiver": self.ready > now and self.mode == "decode-x86",
                     "existing": self.existing,
                 }
@@ -133,6 +95,7 @@ class Session:
                 ticket = secrets.token_hex(16)
                 self.pending = {
                     "q": data,
+                    "expected": projection(data),
                     "ticket": ticket,
                     "status": "waiting" if self.ready > now else "disconnected",
                     "until": now + 12,

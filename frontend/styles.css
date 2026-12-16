@@ -324,10 +324,9 @@ svg text {
   }
   main {
     margin: 12px auto;
-    grid-template-columns: minmax(200px, 1fr) minmax(
-        600px,
-        min(64vw, calc((100vh - 298px) * 1.43))
-      ) minmax(220px, 1.05fr);
+    grid-template-columns:
+      minmax(200px, 1fr) minmax(600px, min(64vw, calc((100vh - 298px) * 1.43)))
+      minmax(220px, 1.05fr);
     max-width: 1670px;
   }
   section {
@@ -435,4 +434,77 @@ header {
 }
 #training {
   max-height: 90vh;
+}
+#handoff {
+  border: 1px solid #365669;
+  border-radius: 12px;
+  padding: 13px 15px;
+  background: #0d1921;
+  margin: 14px 0 19px;
+}
+#handoff small {
+  display: block;
+  line-height: 1.55;
+}
+#signals,
+#audit > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+#signals {
+  margin: 8px 0 4px;
+  color: #c3dfec;
+}
+#refresh {
+  padding: 4px 10px;
+  font-size: 12px;
+}
+#report {
+  margin: 0;
+  line-height: 1.45;
+}
+#audit > div {
+  padding: 6px 0;
+  border-bottom: 1px solid #2c414e;
+}
+#audit strong {
+  text-align: right;
+  font-size: 13px;
+}
+.known {
+  color: #8dd9bc;
+}
+.uncertain {
+  color: var(--gold);
+}
+#limitations {
+  color: #afc3cf;
+  font-size: 13px;
+  line-height: 1.5;
+}
+#armies {
+  margin: 14px 0;
+  padding: 10px 12px;
+}
+#preview {
+  margin-top: 12px;
+}
+#gameStatus {
+  white-space: nowrap;
+}
+#training footer {
+  position: sticky;
+  bottom: 0;
+  background: #16232e;
+  padding: 6px 0;
+}
+@media (max-width: 560px) {
+  #preview {
+    grid-template-columns: 1fr;
+  }
+  #training {
+    padding: 14px;
+  }
 }

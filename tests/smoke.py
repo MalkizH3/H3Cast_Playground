@@ -43,7 +43,23 @@ q = dict(
     actor=a,
     state=dict(round=2, stacks=[a, one(1)]),
 )
-with p["create"](p["page"]) as srv:
+install = (
+    p["Installation"](Path(os.environ["HOTA_DATA"]).parent)
+    if os.environ.get("HOTA_DATA")
+    else None
+)
+live = "--launch" in sys.argv
+if live:
+    install = p["Installation"](p["game"].parent)
+    existing = p["ensure_game"]()
+    for _ in range(10):
+        time.sleep(1)
+        if install.status()["running"]:
+            break
+    assert install.status()["running"], "No HotA process"
+    os.environ["HOTA_LIVE_TEST"] = "1"
+    print("HotA process detected. Already running:", existing)
+with p["create"](p["page"], install) as srv:
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     env = dict(
         os.environ,
@@ -73,9 +89,11 @@ with p["create"](p["page"]) as srv:
                 ],
                 check=True,
             )
-        print("OK: x86 receiver confirmed frame 40, round 2. No game was started.")
+        print(
+            "OK: x86 receiver confirmed frame 40, round 2.",
+            "HotA process checked." if live else "No game was started.",
+        )
     finally:
         srv.shutdown()
         srv.server_close()
         child.wait(timeout=20)
-

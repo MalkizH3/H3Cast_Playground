@@ -57,8 +57,19 @@ class Handler(BaseHTTPRequestHandler):
             data = json.loads(self.rfile.read(n))
             if not isinstance(data, dict):
                 raise ValueError("body")
-            result = link.dispatch(role, self.path.split("/")[-1], data)
+            route = self.path.split("/")[-1]
+            installation = self.server.installation
+            if role == "web" and route == "archives":
+                result = installation.archives() if installation else []
+            elif role == "web" and route == "slice" and installation:
+                chunk = installation.read(data["name"], data["start"], data["end"])
+                return self.send(200, chunk, "application/octet-stream")
+            else:
+                result = link.dispatch(role, route, data)
+                if role == "web" and route == "ping" and installation:
+                    result["game"] = installation.status()
         except (
+            OSError,
             TypeError,
             ValueError,
             KeyError,
@@ -70,9 +81,10 @@ class Handler(BaseHTTPRequestHandler):
         self.send(200, json.dumps(result).encode())
 
 
-def create(page):
+def create(page, installation=None):
     srv = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
     srv.host = "127.0.0.1:" + str(srv.server_port)
     srv.link = Session()
     srv.page = page
+    srv.installation = installation
     return srv

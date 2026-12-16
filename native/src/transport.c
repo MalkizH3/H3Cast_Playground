@@ -3,6 +3,7 @@
 #include <windows.h>
 #include <winhttp.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <wchar.h>
 // No URL supplied by the replay, proxy, redirects or credentials from the browser.
@@ -16,7 +17,7 @@ static int post(const WCHAR *path,const char *body,char *reply,uint32_t cap){
  n=GetEnvironmentVariableW(L"H3PG_SESSION",token,70);
  if(n!=43||wcsspn(token,L"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-")!=43)return -10;
  swprintf(headers,200,L"Content-Type: application/json\r\nAuthorization: Bearer %ls\r\n",token);
- int ret=-11;HINTERNET h=WinHttpOpen(L"H3PG/0.6",WINHTTP_ACCESS_TYPE_NO_PROXY,NULL,NULL,0),c=NULL,r=NULL;
+ int ret=-11;HINTERNET h=WinHttpOpen(L"H3PG/0.7",WINHTTP_ACCESS_TYPE_NO_PROXY,NULL,NULL,0),c=NULL,r=NULL;
  if(!h)return ret;
  if(!WinHttpSetTimeouts(h,500,700,1100,1500))goto done;
  c=WinHttpConnect(h,L"127.0.0.1",(INTERNET_PORT)port,0);if(!c)goto done;
@@ -47,8 +48,16 @@ API int H3PG_Receive(char *json,uint32_t capacity,Position *out,uint32_t outSize
 }
 API int H3PG_ReportDecoded(const Position *p){
  if(!p||p->version!=2||p->count>42||p->active>=p->count||p->ticket[32]||strspn(p->ticket,"0123456789abcdef")!=32)return -1;
- const Unit *u=p->units+p->active;
- char req[512],res[256];
- snprintf(req,sizeof(req),"{\"protocol\":2,\"offline\":true,\"mode\":\"decode-x86\",\"ticket\":\"%s\",\"seq\":%u,\"round\":%u,\"active\":[%d,%d,%d,%d],\"count\":%u,\"alive\":%d,\"hp\":%d}",p->ticket,p->seq,p->round,u->side,u->slot,u->stack,u->hex,p->count,u->alive,u->maxHP-u->lostHP);
- return post(L"/engine/decoded",req,res,sizeof(res))>0?1:-12;
+ char *req=malloc(131072);
+ if(!req)return -1;
+ char res[256];
+ int n=snprintf(req,256,"{\"protocol\":2,\"offline\":true,\"mode\":\"decode-x86\",\"ticket\":\"%s\",\"projection\":",p->ticket);
+ int len=(n>0&&n<256)?H3PG_Projection(p,req+n,131072-n-1):-1;
+ int rc=-1;
+ if(len>0){
+  req[n+len]='}'; req[n+len+1]=0;
+  rc=post(L"/engine/decoded",req,res,sizeof(res))>0?1:-12;
+ }
+ free(req);
+ return rc;
 }

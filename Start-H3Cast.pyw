@@ -1,40 +1,36 @@
-from bridge.server import create
+"""Start the replay viewer, HotA and a separate x86 receiver."""
 
-"""Launch H3Cast Playground + HotA. Only process-local and loopback state, never a save file."""
 from pathlib import Path
-import subprocess, os, ctypes, webbrowser, csv
-import time
+import ctypes, os, subprocess, sys, time, webbrowser
 
 root = Path(__file__).resolve().parent
+sys.path.insert(0, str(root))
+from bridge.server import create
+from bridge.hota import Installation, running
+
 game = Path(r"C:\HotA eng\h3hota HD.exe")
 page = root / "Playground.html"
 
 
-def running():
-    exe = Path(os.environ["SystemRoot"]) / "System32/tasklist.exe"
-    output = subprocess.check_output(
-        [str(exe), "/FO", "CSV", "/NH"], creationflags=subprocess.CREATE_NO_WINDOW
-    )
-    return any(
-        row and row[0].lower() in ("h3hota hd.exe", "h3hota.exe")
-        for row in csv.reader(output.decode("mbcs", errors="replace").splitlines())
-    )
+def ensure_game():
+    if running():
+        return True
+    if not game.is_file():
+        raise FileNotFoundError(game)
+    subprocess.Popen([str(game)], cwd=str(game.parent))
+    return False
 
 
 def launch():
     for dep in (page, root / "H3PGHost.exe", root / "H3PGReceiver.dll"):
         if not dep.is_file():
             raise FileNotFoundError(dep)
-    with create(page) as srv:
+    with create(page, Installation(game.parent)) as srv:
         base = "http://" + srv.host
-        srv.link.existing = running()
+        srv.link.existing = ensure_game()
         env = dict(
             os.environ, H3PG_ENDPOINT=base + "/engine/", H3PG_SESSION=srv.link.native
         )
-        if not srv.link.existing:
-            if not game.is_file():
-                raise FileNotFoundError(game)
-            subprocess.Popen([str(game)], cwd=str(game.parent))
         host = subprocess.Popen(
             [str(root / "H3PGHost.exe")],
             cwd=str(root),

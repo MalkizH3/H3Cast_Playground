@@ -53,3 +53,24 @@ test("brak walk i niepełny plik", async () => {
   assert.throws(() => parse([]));
   await assert.rejects(readReplay(new Blob([new Uint8Array(2)])));
 });
+
+import { auditTurn } from "../core/audit.js";
+test("odczyt zerowy różni się od braku danych", () => {
+  const q = freezeTurn(sample(), 0);
+  q.state.stacks.forEach((u) => {
+    u.spells = [];
+    u.maxHp = 1;
+    u.healthLost = 0;
+  });
+  q.state.obstacleRecords = [];
+  const rows = auditTurn(q);
+  assert.equal(rows[2].value, "0");
+  assert.equal(rows[3].value, "0");
+  assert.ok(rows[1].known);
+  delete q.state.stacks[0].spells;
+  delete q.state.stacks[0].healthLost;
+  delete q.state.obstacleRecords;
+  q.turnSource = "battle.actionStarted";
+  const unknown = auditTurn(q);
+  assert.ok(unknown.slice(0, 4).every((r) => !r.known));
+});

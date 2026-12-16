@@ -27,9 +27,8 @@ static int get(Doc *d,int o,const char *name){
  }
  return -1;
 }
-static int num(Doc *d,int obj,const char *k,int min,int max,int def){
- int i=get(d,obj,k);
- if(i<0||same(d,i,"null")){if(def==INT_MIN)d->err=1;return def;}
+static int integer(Doc *d,int i,int min,int max,int def){
+ if(i<0||(d->t[i].type==JSMN_PRIMITIVE&&same(d,i,"null"))){if(def==INT_MIN)d->err=1;return def;}
  const jsmntok_t *t=d->t+i;
  int v=0,start=t->start;
  if(t->type!=JSMN_PRIMITIVE||t->end-start>9||t->end<=start){d->err=1;return 0;}
@@ -41,9 +40,12 @@ static int num(Doc *d,int obj,const char *k,int min,int max,int def){
  if(v<min||v>max){d->err=1;return 0;}
  return v;
 }
+static int num(Doc *d,int obj,const char *k,int min,int max,int def){
+ return integer(d,get(d,obj,k),min,max,def);
+}
 #define N(o,k,limit) num(d,o,k,0,limit,INT_MIN)
 static int flag(Doc *d,int obj,const char *k){
- int i=get(d,obj,k);if(i<0||same(d,i,"null"))return -1;
+ int i=get(d,obj,k);if(i<0||(d->t[i].type==JSMN_PRIMITIVE&&same(d,i,"null")))return -1;
  if(d->t[i].type==JSMN_PRIMITIVE){
   if(same(d,i,"true"))return 1;
   if(same(d,i,"false"))return 0;
@@ -63,7 +65,8 @@ static int read_unit(Doc *d,int o,Unit *u){
  u->alive=N(o,"alive",10000000);u->maxHP=N(o,"maxHp",10000000);u->lostHP=N(o,"healthLost",10000000);
  u->attack=N(o,"attack",65535);u->defense=N(o,"defense",65535);u->speed=N(o,"speed",65535);
  u->shots=num(d,o,"shots",-1,999999,-1);u->retaliations=num(d,o,"retaliations",-1,999999,-1);
- u->left=same(d,get(d,o,"facing"),"left");
+ int facing=get(d,o,"facing");
+ u->left=same(d,facing,"left")?1:same(d,facing,"right")?0:-1;
  int tr=get(d,o,"traits");
  u->waiting=flag(d,tr,"waiting");u->done=flag(d,tr,"done");u->defending=flag(d,tr,"defending");
  u->twoHex=flag(d,tr,"doubleWide");u->flying=flag(d,tr,"flyer");
@@ -76,6 +79,20 @@ static int read_unit(Doc *d,int o,Unit *u){
   }
  }
  return !d->err&&(!u->alive||(u->hex>=0&&u->maxHP>u->lostHP));
+}
+/* A missing list is distinct from an empty list. Keep empty equipment slots. */
+static int list(Doc *d,int hero,const char *name,int cap,Pair *pairs,int32_t *ids,int skills){
+ int a=get(d,hero,name);
+ if(a<0||(d->t[a].type==JSMN_PRIMITIVE&&same(d,a,"null")))return -1;
+ if(d->t[a].type!=JSMN_ARRAY||d->t[a].size>cap){d->err=1;return -1;}
+ for(int j=0,v=a+1;j<d->t[a].size;j++,v=skip(d,v)){
+  if(ids) ids[j]=integer(d,v,0,65535,INT_MIN);
+  else if(!skills&&d->t[v].type==JSMN_PRIMITIVE&&same(d,v,"null"))pairs[j]=(Pair){-1,-1};
+  else if(skills)pairs[j]=(Pair){N(v,"skill",65535),N(v,"level",255)};
+  else pairs[j]=(Pair){N(v,"artifact",65535),num(d,v,"spell",-1,65535,-1)};
+  if(d->err)return -1;
+ }
+ return d->t[a].size;
 }
 static int decode(Doc *d,Position *out){
  if(d->n<1||d->t[0].type!=JSMN_OBJECT||skip(d,0)!=d->n)return -1;
@@ -92,6 +109,17 @@ static int decode(Doc *d,Position *out){
   int init=get(d,initial,k),s=get(d,get(d,st,"sides"),k),h=get(d,s,"hero"),p=get(d,h,"primarySkills");
   if(j==out->side){int owner=get(d,init,"owner");if(owner<0||same(d,owner,"null"))return -4;}
   out->hero[j]=(Hero){num(d,init,"heroId",-1,65535,-1),num(d,p,"attack",0,999,-1),num(d,p,"defence",0,999,-1),num(d,p,"spellPower",0,999,-1),num(d,p,"knowledge",0,999,-1),num(d,h,"mana",0,999999,-1),flag(d,s,"casted")};
+  Hero *hero=&out->hero[j];
+  int info=get(d,get(d,q,"heroes"),k);
+  if(info>=0&&!same(d,info,"null")){
+   if(d->t[info].type!=JSMN_OBJECT||hero->id<0||num(d,info,"id",0,65535,hero->id)!=hero->id)return -4;
+  }
+  hero->equipped=list(d,info,"artifacts",32,hero->artifacts,NULL,0);
+  hero->stored=list(d,info,"backpack",128,hero->backpack,NULL,0);
+  hero->skills=list(d,info,"secondarySkills",32,hero->secondary,NULL,1);
+  hero->known=list(d,info,"spellsKnown",256,NULL,hero->learned,0);
+  hero->bonus=list(d,info,"spellsFromArtifacts",256,NULL,hero->granted,0);
+  if(d->err)return -4;
  }
  out->count=d->t[arr].size;
  int live=0,found=0;uint64_t ids=0,slots=0;Unit ref={0};

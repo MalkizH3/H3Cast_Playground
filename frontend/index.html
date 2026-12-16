@@ -6,14 +6,14 @@
   /><meta
     http-equiv="Content-Security-Policy"
     content="default-src 'none'; img-src data:; connect-src 'self'; script-src 'unsafe-inline';style-src 'unsafe-inline'"
-  /><title>H3Cast Playground 0.6.1</title>
+  /><title>H3Cast Playground 0.7.0</title>
   <style>
     /*STYLE*/
   </style>
   <header>
     <h1>
       <span class="gold">⬡</span> H3Cast <em>Playground</em>
-      <small>0.6.1</small>
+      <small>0.7.0</small>
     </h1>
     <select id="match" aria-label="Mecz"></select
     ><button id="openFile">＋ Otwórz .h3cast</button
@@ -31,7 +31,8 @@
     ><label
       ><input type="checkbox" id="moves" style="width: auto" /> Zasięg</label
     ><label><input id="grid" type="checkbox" checked /> Siatka</label
-    ><small id="bridge"></small><button id="cardBtn">Bohaterowie ↓</button>
+    ><small id="bridge"></small><small id="gameStatus"></small
+    ><button id="cardBtn">Bohaterowie ↓</button>
   </div>
   <div id="err" role="alert"></div>
   <main>
@@ -90,19 +91,34 @@
   <footer>
     <span class="a">⬢ Atakujący</span><span class="d">⬢ Obrońca</span
     ><span class="gold">◇ Wybrany</span> ▧ Przeszkoda · † Polegli · ↔ Akcja ·
-    Spacja odtwarza · 0.6.1 / tylko odczyt
+    Spacja odtwarza · 0.7.0 / tylko odczyt
   </footer>
 
   <dialog id="training">
-    <h2>ODBIORNIK x86 · DIAGNOSTYKA</h2>
+    <h2>HOTA · TEST PRZEKAZANIA TURY</h2>
     <h1 id="takeTitle"></h1>
     <p id="aim"></p>
-    <div id="preview"></div>
-    <p id="report"></p>
-    <p>
-      Podgląd dotyczy chwili przed decyzją. Kolejka dalszych ruchów i generator
-      losowy nie są potwierdzone w zapisie.
+    <div id="handoff">
+      <p id="report" role="status"></p>
+      <div id="signals">
+        <span id="process"></span><button id="refresh">Odśwież</button>
+      </div>
+      <small id="saveInfo">BATTLE.GM1 · <span id="battleSave"></span></small>
+      <small
+        >To lokalny zapis przed walką. Nie wiadomo, czy dotyczy wybranego
+        meczu.</small
+      >
+    </div>
+    <h2>DANE Z POWTÓRKI</h2>
+    <div id="audit"></div>
+    <p id="limitations">
+      Nie potwierdzono pełnej kolejki ruchów, stanu generatora losowego ani
+      wszystkich efektów silnika.
     </p>
+    <details id="armies">
+      <summary>Oddziały i punkty życia</summary>
+      <div id="preview"></div>
+    </details>
     <footer><button id="back">Wróć do analizy</button></footer>
   </dialog>
   <script>

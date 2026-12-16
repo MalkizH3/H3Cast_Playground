@@ -15,8 +15,12 @@ typedef struct {
  int32_t left,waiting,done,defending,twoHex,flying,spellCount;
  Buff spells[32];
 } Unit;
+typedef struct { int32_t id,extra; } Pair;
 typedef struct {
  int32_t id,attack,defense,power,knowledge,mana,casted;
+ int32_t equipped,stored,skills,known,bonus;
+ Pair artifacts[32],backpack[128],secondary[32];
+ int32_t learned[256],granted[256];
 } Hero;
 typedef struct {
  uint32_t version,seq,index,round,side,count,active;
@@ -33,6 +37,7 @@ API int H3PG_Decode(const char *json,uint32_t length,Position *out,uint32_t capa
    Returns 1 on receipt, 0 on empty queue, -1..-9 invalid packet, -10..-19 transport error. */
 API int H3PG_Receive(char *json,uint32_t capacity,Position *out,uint32_t outSize);
 API int H3PG_ReportDecoded(const Position *p);
+API int H3PG_Projection(const Position *p, char *out, uint32_t capacity);
 #ifdef __cplusplus
 }
 #endif

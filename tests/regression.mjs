@@ -25,12 +25,27 @@ for (const bytes of JSON.parse(readFileSync("local/replays.json", "utf8"))) {
   }
 }
 assert.deepEqual([count, frames, rows.length, ended], [26, 951, 631, 25]);
+assert.equal(
+  rows.filter((q) => q.turnSource === "battle.turnStarted").length,
+  617,
+);
+assert.equal(
+  rows.filter((q) => q.turnSource === "battle.actionStarted").length,
+  14,
+);
 const input =
   rows
     .map((frame) =>
       JSON.stringify({ ticket: "0123456789abcdef0123456789abcdef", frame }),
     )
     .join("\n") + "\n";
+const verify = spawnSync("py", ["-3.11", "-I", "tests/verify.py"], {
+  input,
+  encoding: "utf8",
+  timeout: 90000,
+});
+assert.equal(verify.status, 0, verify.error?.message || verify.stderr);
+console.log(verify.stdout.trim());
 const host = (packet) =>
   spawnSync("dist/H3PGHost.exe", ["--test"], {
     input: packet,
@@ -64,6 +79,10 @@ const invalid = [
   (q) => q.actor.alive++,
   (q) => (q.side = 1 - q.side),
   (q) => (q.version = 3),
+  (q) => (q.heroes.attacker.spellsKnown = [null]),
+  (q) => (q.heroes.attacker.artifacts = Array(33).fill(null)),
+  (q) => q.heroes.attacker.id++,
+  (q) => (q.heroes.attacker.secondarySkills = [{}]),
 ].map((fn) => {
   const frame = JSON.parse(JSON.stringify(rows[0]));
   fn(frame);
@@ -72,7 +91,7 @@ const invalid = [
 invalid.push("{}", "{", "null", '{"ticket":false}');
 r = host(invalid.join("\n") + "\n");
 assert.equal(r.status, 1);
-assert.match(r.stderr, /rejected 11/);
+assert.match(r.stderr, /rejected 15/);
 console.log({
   count,
   frames,

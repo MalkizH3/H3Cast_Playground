@@ -5,3 +5,17 @@ Launcher serves the user interface and engine endpoints on loopback. A fresh sec
 POST poll with bearer token, protocol 2, offline true, mode decode-x86. An empty object means no frame. A packet contains a ticket and one frame. Unit identity uses side, slot and stack. H3Cast hex 0..186, 17 columns. Index is the replay slider position. Sequence is the predecision event, not elapsed time. The frame carries game-side data as JSON. Position is a local typed projection, not a memory layout of HotA. Active is an index into units. Hero values and spellCount may be -1 if unknown. All C callers must check the return value before accessing data and provide valid sized buffers. Parsing assumes a canonical JSON envelope from the launcher, not arbitrary JSON files.
 
 POST decoded confirms only the typed projection. A decoded ticket cannot produce playing. There are no game writes, live game callbacks, or control acknowledgments in this host. A future game integration requires an offline lifecycle, an explicit initialisation API, game-thread handoff, cancellation, rollback and an independent readback of the active turn before reporting control. Never block a game thread on network IO.
+
+## 0.7 · lokalna diagnostyka
+
+Obsługa protokołu 2 na wejściu. Odbiornik diagnostyczny 0.7 odsyła dodatkowo pole projection w decoded. Brak tego pola wyklucza potwierdzenie. Transport to JSON UTF-8 z liczbami całkowitymi. Nie współdzielimy struktur pamięci. Bibliotekę i host należy przebudować razem. Powtórka jest jedynym źródłem pozycji. HotA zachowuje kontrolę nad swoją rozgrywką i zapisami. Zamknięcie okna analizy anuluje oczekiwanie. Otwarcie nowej sesji ustala nowy punkt odniesienia dla GM1.
+
+Tylko przeglądarka startera może pytać o archiwa instalacji i ich wycinki przez POST. Lista nazw jest zamknięta. Ping zwraca oddzielnie stan procesu i nagłówka BATTLE.GM1. Zmiana pliku nie jest zdarzeniem przejęcia tury, nie identyfikuje też meczu. Nie istnieje kanał zapisu do gry. W tym wydaniu serwer dopuszcza wyłącznie decode-x86. Odrzuca żądania trybu game i potwierdzenia ack.
+
+Pole projection zawiera trzy tablice. Kolejność pól jest częścią umowy.
+
+- turn zawiera seq, index, round, side, indeks aktywnego oddziału, tryb taktyki i fazę oczekiwania.
+- heroes zawiera atakującego i obrońcę. Wiersz zawiera ID, atak, obronę, moc, wiedzę, manę, znacznik użycia czaru, założone artefakty, plecak, umiejętności dodatkowe, czary poznane i czary z artefaktów. Artefakt jest parą ID i czaru, umiejętność parą ID i poziomu. Zachowujemy puste miejsca na wyposażenie.
+- units zachowuje kolejność oddziałów w stanie. Wiersz zawiera stronę, slot, numer oddziału, pole, ID stworzenia, liczebność, maksymalne HP, utracone HP, atak, obronę, szybkość, strzały, kontry, kierunek w lewo, oczekiwanie, zakończony ruch, obronę, dwupolowość, latanie i tablicę trójek ID czaru, liczba rund i poziom.
+
+Brak listy daje null, pusta lista pozostaje pusta. Brak opcjonalnej liczby lub flagi oznaczamy -1. Zero zachowuje swoje znaczenie. Odczyt nie obejmuje wszystkich właściwości silnika, w tym pełnej kolejki, losowości i geometrii przeszkód.

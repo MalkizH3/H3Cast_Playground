@@ -5,6 +5,7 @@ import { mount, loadBattle } from "./assets.js";
 import { buildScene } from "./animation.js";
 import { render } from "./render.js";
 import { connect } from "./bridge.js";
+import { local, installedFiles } from "./installation.js";
 const embedded = __LOCAL_REPLAYS__;
 let games = [],
   bs = [],
@@ -300,6 +301,21 @@ async function init() {
       await unzip(Uint8Array.from(atob(bytes), (c) => c.charCodeAt(0))),
       "Mecz " + (n + 1),
     );
+  if (local) {
+    try {
+      $("choose").disabled = true;
+      const files = await installedFiles();
+      if (files.length) {
+        await mount(files);
+        $("choose").textContent = "Zmień folder Data";
+        $("status").textContent = "Podłączono grafiki HotA";
+      }
+    } catch {
+      $("status").textContent = "Wybierz folder Data ręcznie.";
+    } finally {
+      $("choose").disabled = false;
+    }
+  }
   if (games.length) game(0);
   else $("err").textContent = "Otwórz powtórkę .h3cast";
 }

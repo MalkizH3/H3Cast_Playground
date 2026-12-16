@@ -82,11 +82,14 @@ async function mount(files) {
 }
 async function bytes(k) {
   let { f, z, size } = library.get(k);
+  const raw = await f.arrayBuffer();
   let arr = z
     ? await new Response(
-        f.stream().pipeThrough(new DecompressionStream("deflate")),
+        new Blob([raw])
+          .stream()
+          .pipeThrough(new DecompressionStream("deflate")),
       ).arrayBuffer()
-    : await f.arrayBuffer();
+    : raw;
   if (arr.byteLength !== size) throw Error("size");
   return new Uint8Array(arr);
 }

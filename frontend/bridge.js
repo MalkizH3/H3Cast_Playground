@@ -1,26 +1,16 @@
+import { local, post, displayGame } from "./installation.js";
 import { $, esc } from "./dom.js";
 import { key, sides, unitName } from "../core/units.js";
 import { freezeTurn, eligible } from "../core/turn.js";
+import { auditTurn } from "../core/audit.js";
 export function connect(current, stop) {
   let ticket = null,
     requestId = 0;
-  const local =
-    location.hostname === "127.0.0.1" && location.protocol === "http:";
-  async function post(route, data = {}) {
-    if (!local) throw Error("offline");
-    const res = await fetch(route, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(data),
-      signal: AbortSignal.timeout(3200),
-    });
-    if (!res.ok) throw Error(String(res.status));
-    return res.json();
-  }
   async function ping() {
     let el = $("bridge");
     try {
       let info = await post("ping");
+      displayGame(info);
       el.textContent = info.engine
         ? "Moduł gry połączony"
         : info.receiver
@@ -28,18 +18,20 @@ export function connect(current, stop) {
           : "Starter · brak odbiornika";
       el.title = info.existing ? "Gra była już uruchomiona." : "Sesja lokalna";
     } catch {
+      displayGame(null);
       el.textContent = local ? "Starter nie odpowiada" : "Podgląd bez startera";
     }
   }
-  if (local) setInterval(ping, 10000);
+  $("refresh").onclick = ping;
+  $("refresh").hidden = !local;
+  if (local) setInterval(ping, 6000);
   ping();
   $("take").onclick = async () => {
     stop();
     const q = freezeTurn(current().battle, current().index),
       rid = ++requestId;
     $("takeTitle").textContent =
-      "Po akcji " +
-      q.index +
+      (q.index === 0 ? "Początek walki" : "Po akcji " + q.index) +
       " · " +
       (q.state.tacticsPhase
         ? "Taktyka"
@@ -86,7 +78,20 @@ export function connect(current, stop) {
           "</div>",
       )
       .join("");
+    $("audit").replaceChildren(
+      ...auditTurn(q).map(({ label, value, known }) => {
+        const row = document.createElement("div");
+        const title = document.createElement("span");
+        const result = document.createElement("strong");
+        title.textContent = label;
+        result.textContent = value;
+        result.className = known ? "known" : "uncertain";
+        row.append(title, result);
+        return row;
+      }),
+    );
     $("training").showModal();
+    $("training").scrollTop = 0;
     let report = $("report");
     if (!eligible(q)) {
       report.textContent =
@@ -109,7 +114,7 @@ export function connect(current, stop) {
       while (r.status === "waiting" || r.status === "received") {
         report.textContent =
           r.status === "waiting"
-            ? "Oczekiwanie na odbiór przez moduł gry…"
+            ? "Czekam na odbiornik…"
             : "Sprawdzam pozycję w odbiorniku…";
         await new Promise((resolve) => setTimeout(resolve, 300));
         if (rid !== requestId) return;
@@ -118,14 +123,16 @@ export function connect(current, stop) {
       }
       report.textContent =
         r.status === "decoded"
-          ? "Biblioteka x86 potwierdziła pozycję, liczebność i HP aktywnego oddziału. Odbiornik działa poza HotA. Gra nie przejęła tury."
+          ? "Biblioteka x86 · zgodne dane obu armii i bohaterów. Liczba oddziałów: " +
+            q.state.stacks.length +
+            ". Gra nie przejęła tury."
           : r.status === "playing"
             ? "Moduł potwierdził ruch w HotA."
             : r.status === "disconnected"
               ? "Starter sprawdził stan. HotA nie odebrała pozycji — brak zgodnego modułu gry."
               : r.status === "mismatch"
-                ? "Stan tury w grze jest inny. Nie potwierdzono kontroli."
-                : "Nie otrzymano potwierdzenia z gry.";
+                ? "Odbiornik zwrócił inne dane. Nie potwierdzono kontroli."
+                : "Brak potwierdzenia odbioru.";
     } catch (e) {
       if (rid === requestId)
         report.textContent =
