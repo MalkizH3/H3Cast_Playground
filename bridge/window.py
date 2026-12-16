@@ -90,15 +90,16 @@ def capture(h):
         u.ReleaseDC(h, dc)
 
 
-def drive(child, neutral, notify, cancel):
+def drive(child, neutral, notify, cancel, *, stop_at_world=False):
     u = c.windll.user32
     stages = [
         ("menu", 78),
         ("single", 83),
         ("scenario", 66),
         ("world", 38 if neutral else 39),
-        ("battle", None),
     ]
+    if not stop_at_world:
+        stages.append(("battle", None))
     for stage, vk in stages:
         notify(stage)
         deadline = time.monotonic() + 22

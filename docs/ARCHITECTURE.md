@@ -8,6 +8,8 @@
 
 6. **frontend/practice.js** wysyła wybraną klatkę do **bridge/arena.py**. Generator tworzy prywatny scenariusz, a **bridge/window.py** rozpoznaje obszary interfejsu w oknie uruchomionym przez ten starter. Otwiera trening wyłącznie w tej kopii. Kanał x86 pozostaje oddzielnym testem.
 
+7. **bridge/deployment.py** dopasowuje żywe oddziały i zajęte pola. **bridge/initiative.py** wybiera aktywny oddział po stronie gracza i odtwarza flagi kolejki. **bridge/combat.py** odczytuje dane z procesu utworzonego przez starter i sprawdza poprawność zmian. W tym trybie sterowanie przez okno kończy się na mapie przygody. Widok w przeglądarce pokazuje wynik odczytu danych gry w sekcji treningu.
+
 ## Budowanie
 
 Skrypt build-native.ps1 kompiluje kod C do build. Skrypt build.mjs łączy moduły JavaScript, CSS, szablon i opcjonalne dane w jeden plik HTML, a następnie kopiuje launcher, moduły Pythona i dostępne pliki x86 do dist. Edytuj źródła, ponieważ kolejne budowanie nadpisuje wynik.

@@ -7,6 +7,8 @@ root = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(root))
 from bridge.projection import projection
 from bridge.arena import scenario, training
+from bridge.deployment import prepare
+from bridge.initiative import select_turn
 import gzip
 
 raw = sys.stdin.buffer.read()
@@ -32,9 +34,28 @@ for packet, line in zip(raw.splitlines(), proc.stdout.splitlines(), strict=True)
         }
         assert a["army"] == stacks
 
+    targets, _ = prepare(q, (actors, neutral, ground))
+    selected = select_turn(q, targets)
+    if not q["state"]["tacticsPhase"]:
+        assert (
+            targets[selected.index].slot == q["actor"]["slot"]
+            and selected.round == q["state"]["round"]
+        )
+    expected_hex = {
+        (s["side"] ^ q["side"], s["slot"]): s["hex"]
+        for s in q["state"]["stacks"]
+        if s["alive"]
+    }
+    assert len(targets) == len(expected_hex)
+    for t in targets:
+        h = expected_hex[t.side, t.slot]
+        original = {h}
+        if t.wide:
+            original.add(h + (-1 if (t.side ^ q["side"]) else 1))
+        assert set(t.cells(t.hex)) == original
     received = json.loads(line)
     n += 1
     for name in ("turn", "heroes", "units"):
         assert expected[name] == received[name], (n, name)
 assert n > 0
-print("Verified all projected fields and training rosters:", n)
+print("Verified all projected fields and training rosters / target hexes:", n)

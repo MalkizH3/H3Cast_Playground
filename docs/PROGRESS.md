@@ -1,6 +1,20 @@
-# H3Cast Playground 0.8.0
+# H3Cast Playground 0.9.0
 
-## Wyniki
+## Wyniki w grze po pominięciu Taktyki
+
+Testy w prywatnej kopii HotA 1.8.1 EN z HD Modem na Windowsie. Numery walk w tabeli liczone są od zera. Liczby HP podają liczbę oddziałów ze zgodnym maksymalnym zdrowiem i obrażeniami.
+
+| Walka i akcja | Pozycje | HP | Co potwierdzono w silniku |
+| --- | --- | --- | --- |
+| 0, akcja 3 | 9/9 | 9/9 | Drugi Tytan przeszedł ze 171 na 174. Pierwszy pozostał na 1. |
+| 0, akcja 24 | 8/8 | 8/8 | Runda 3, drugi Tytan na polu 171, pięć rannych oddziałów. |
+| 6, akcja 28 | 10/10 | 10/10 | Runda 2, aktywny oddział dwupolowy na 35–36. |
+| 0, akcja 11 | 9/9 | 9/9 | Faza oczekiwania, aktywny pierwszy Tytan. |
+| 8, akcja 35 | 13/13 | 6/13 | Gracz jest obrońcą. Aktywny slot 5 ma indeks 4 po pominięciu poległego. Siedem różnic maksymalnego HP i osiem różnic efektów. |
+
+W pierwszej walce po akcji 6 kolej przypada przeciwnikowi na polu 100. W tym przypadku zweryfikowano ustawienie 9 oddziałów. Przejęcie ruchu gracza jest możliwe od akcji 11. Zgodność całej kolejki, losowości i efektów wymaga dalszych prac.
+
+## Wyniki wersji 0.8
 
 Na Windowsie z angielską HotA 1.8.1 i HD Modem uruchomiono w osobnym profilu grę jednoosobową.
 
@@ -13,6 +27,6 @@ W testach bez uruchamiania każdej bitwy zweryfikowano skład dla 631 pozycji z 
 
 ## Następny krok
 
-Sprawdzić wpływ premii bohaterów i artefaktów na statystyki. Aktualny mechanizm nie odtwarza kolejki, obrażeń ostatniej jednostki, pozycji na heksach ani stanu losowego. Od uruchomienia treningu do przejęcia dokładnej tury nadal brakuje możliwości inicjalizacji tych pól w silniku. Prywatne zapisy gracza nie są powiązane z powtórką.
+Porównać aktywne efekty i maksymalne HP w walce z dwoma bohaterami. Sprawdzić manę, statystyki, morale i kolejność po pierwszym wydanym poleceniu. Rozpoznanie właściwej klatki przeciwnika nie uruchamia jego tury. Nie korzystamy z osobistych zapisów gracza.
 
 [Plan](MODDING_PLAN.md) · [Dziennik](MODLOG.md) · [Umowa danych](CONTRACT.md)

@@ -1,18 +1,20 @@
-# H3Cast Playground 0.8.0
+# H3Cast Playground 0.9.0
 
 ## Jak zagrać
 
-1. Uruchom Start-H3Cast.pyw w Pythonie 3.11 na Windowsie. Działa zarówno z katalogu projektu, jak i z dist. Jeśli poprzednia karta ma numer 0.7, otwórz nowy starter. Dla tej instalacji źródłem jest C:\HotA eng.
-2. Wybierz mecz i walkę. Przesuń suwak do wybranej akcji. Przycisk „Zagraj za gracza” otworzy podgląd oddziałów. Grafiki pochodzą z archiwów lokalnej gry.
-3. Kliknij „Rozegraj w HotA”. Drugi przycisk pozwala zamiast tego przetestować 20 pikinierów przeciw 30 goblinom.
-4. Pozostaw aktywne osobne okno gry 800 × 600. Gdy Windows pozostawi przeglądarkę na wierzchu, użyj Alt+Tab, żeby przejść do okna treningowego. Zaczekaj na ekran bitwy. W fazie taktyki może pojawić się zwykły komunikat gry.
-5. „Wróć do analizy” zachowuje pozycję suwaka. Aby zakończyć trening, zamknij tylko treningowe okno gry przez Alt+F4 i potwierdź wyjście. Przed kolejnym starciem zamknij poprzedni trening.
+1. Otwórz Start-H3Cast.pyw w Pythonie 3.11 na Windowsie. W nagłówku sprawdź wersję 0.9.0. Stary starter trzeba zamknąć. Sam plik HTML służy do oglądania powtórek.
+2. Wybierz ruch gracza po zakończeniu Taktyki. Dla pierwszej walki dobrym przykładem jest akcja 24, runda 3, Tytan na polu 171. Gdy w danej klatce rusza się przeciwnik, użyj „Następna tura gracza”.
+3. Wybierz „Zagraj za gracza”. Zostaw zaznaczone obie opcje i kliknij „Rozegraj w HotA”. Trening zaczyna się bez Taktyki dla obu bohaterów.
+4. Pozostaw aktywne osobne okno gry 800 × 600. Gdy Windows pozostawi przeglądarkę na wierzchu, użyj Alt+Tab. Daj grze chwilę na ustawienie oddziałów. Starter po ponownym odczycie podaje liczbę zgodnych pozycji i HP, rundę oraz pole oddziału gracza.
+5. „Wróć do analizy” zachowuje pozycję suwaka. Aby zakończyć trening, zamknij tylko treningowe okno gry przez Alt+F4 i potwierdź wyjście.
 
-## Co odtwarza wersja 0.8
+## Co odtwarza wersja 0.9
 
-To nowa walka od początku z ocalałymi oddziałami z wybranej klatki. Sterujesz stroną gracza po lewej. Skład i liczebności są przenoszone z powtórki. Generator wpisuje również dostępne statystyki, umiejętności dodatkowe, wyposażone artefakty i poznane czary bohatera. HotA może przeliczyć premie. Nie kopiujemy plecaka ani doświadczenia. Oryginalny obrońca w roli gracza zamienia się stronami z atakującym.
+HotA otwiera nową walkę z ocalałymi oddziałami. Starter ustawia zajęte pola obu stron i obrażenia ostatniej jednostki przy zgodnym maksymalnym HP. Przy ruchu gracza odtwarza numer rundy, informację o wykonanych ruchach i czekaniu, fazę oczekiwania oraz aktywny oddział. Dla klatki Taktyki, ruchu przeciwnika lub braku aktywnego oddziału odtwarza pozycje i HP. W tych trzech przypadkach silnik sam ustala pierwszy ruch.
 
-HotA ustawia oddziały od nowa i wylicza manę, inicjatywę i przeszkody. Nie odtwarzamy utraconego HP ostatniej jednostki, zużytych strzałów, pozycji, aktywnych efektów, losowości ani fazy rundy. Obsługiwane są bitwy polowe z maksymalnie siedmioma zwykłymi oddziałami po każdej stronie. Garnizon odwzorowuje neutralną armię. Oblężenia, klony i przywołania nie są obsługiwane.
+Generator przekazuje statystyki, umiejętności dodatkowe, wyposażone artefakty i poznane czary bohatera. HotA może przeliczyć premie. Nadal występują różnice w manie, aktywnych efektach, strzałach, kontratakach, obronie, morale, stanie losowym i dalszej kolejności ruchów. Nie kopiujemy plecaka ani doświadczenia. Obrońca w roli gracza gra jako atakujący, zachowując położenie oddziałów względem terenu. Obsługiwane są bitwy polowe z maksymalnie siedmioma zwykłymi oddziałami po każdej stronie. Garnizon odwzorowuje neutralną armię. Oblężenia, klony i przywołania są poza zakresem.
+
+Jeżeli komputer wykona ruch przed zatrzymaniem gry lub nie uda się rozpoznać pierwszej tury gracza, zamknij trening. Odznacz „Pomiń fazę Taktyki i ustaw turę gracza” i ponów próbę. Wtedy starter rozstawi oddziały przed rozpoczęciem właściwej walki. W razie potrzeby doda albo podniesie Taktykę w prywatnym scenariuszu, o ile nie usunie innej umiejętności. Po ustawieniu zatwierdź „Tactics Phase” i wybierz „Start Combat”. Wyłączenie obu opcji zachowuje zwykły start ze standardowym szykiem i pełnym HP.
 
 ## Oddzielny profil
 
@@ -30,6 +32,7 @@ npm ci --ignore-scripts --no-audit --no-fund
 npm run build
 npm test
 py -3.11 -I tests/check_bridge.py
+py -3.11 -I tests/check_deployment.py
 py -3.11 -I tests/smoke.py
 ```
 

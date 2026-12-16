@@ -6,14 +6,14 @@
   /><meta
     http-equiv="Content-Security-Policy"
     content="default-src 'none'; img-src data:; connect-src 'self'; script-src 'unsafe-inline';style-src 'unsafe-inline'"
-  /><title>H3Cast Playground 0.8.0</title>
+  /><title>H3Cast Playground 0.9.0</title>
   <style>
     /*STYLE*/
   </style>
   <header>
     <h1>
       <span class="gold">⬡</span> H3Cast <em>Playground</em>
-      <small>0.8.0</small>
+      <small>0.9.0</small>
     </h1>
     <select id="match" aria-label="Mecz"></select
     ><button id="openFile">＋ Otwórz .h3cast</button
@@ -91,7 +91,7 @@
   <footer>
     <span class="a">⬢ Atakujący</span><span class="d">⬢ Obrońca</span
     ><span class="gold">◇ Wybrany</span> ▧ Przeszkoda · † Polegli · ↔ Akcja ·
-    Spacja odtwarza · 0.8.0 / analiza powtórki
+    Spacja odtwarza · 0.9.0 / analiza powtórki
   </footer>
 
   <dialog id="training">
@@ -99,11 +99,19 @@
     <h1 id="takeTitle"></h1>
     <p id="aim"></p>
     <div id="practice">
-      <h3>Nowa walka z pozostałymi oddziałami</h3>
+      <h3>Trening w HotA</h3>
+      <label id="deployment"
+        ><input type="checkbox" id="deploy" checked /> Odtwórz pozycje i HP obu
+        armii</label
+      >
+      <label id="skipOption"
+        ><input type="checkbox" id="skipTactics" checked /> Pomiń fazę Taktyki i
+        ustaw turę gracza</label
+      >
+      <p id="deploymentHint"></p>
       <p>
-        HotA ustawi ocalałe oddziały od początku, z pełnym zdrowiem. Zaczynasz
-        jako atakujący. Gra ustali kolejność, przeszkody i manę. Efekty z
-        poprzednich tur nie przechodzą.
+        HotA przelicza manę i dalszą kolejkę. Aktywne czary z powtórki nie
+        przechodzą. Obrażenia przenosimy przy zgodnym maksymalnym HP.
       </p>
       <p id="terrainHint"></p>
       <div id="practiceActions">
@@ -112,7 +120,8 @@
       </div>
       <p id="practiceState" role="status"></p>
       <small id="practiceHint"
-        >Osobne okno 800 × 600. Pozostaw je aktywne do rozpoczęcia walki.</small
+        >Osobne okno 800 × 600. Pozostaw je aktywne. Z pierwszym kliknięciem
+        zaczekaj na potwierdzenie ustawienia.</small
       >
     </div>
     <details id="handoff">

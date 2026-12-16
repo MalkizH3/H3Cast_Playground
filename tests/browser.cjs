@@ -20,12 +20,21 @@ const { chromium } = require(process.env.PLAYWRIGHT_PATH || "playwright");
     await p.waitForSelector("#list button");
     assert.equal(await p.locator("#list button").count(), 9);
     await p.click("#take");
+    assert.equal(await p.isChecked("#deploy"), true);
+    assert.equal(await p.isChecked("#skipTactics"), true);
+    assert.match(await p.innerText("#deploymentHint"), /bez Taktyki/);
+    await p.uncheck("#skipTactics");
+    await p.uncheck("#deploy");
+    assert.match(await p.innerText("#deploymentHint"), /szyku startowym/);
+    await p.check("#deploy");
+    assert.match(await p.innerText("#deploymentHint"), /Taktyki/);
+    await p.check("#skipTactics");
     await p.click("#handoff summary");
     await p.waitForFunction(() =>
       document.querySelector("#report").textContent.includes("Biblioteka x86"),
     );
     assert.match(await p.innerText("#audit"), /Mana 50/);
-    assert.match(await p.innerText("#report"), /Gra nie przejęła/);
+    assert.match(await p.innerText("#report"), /Wynik ustawienia w grze/);
     if (process.env.HOTA_LIVE_TEST) {
       await p.waitForFunction(() =>
         document
@@ -66,6 +75,10 @@ const { chromium } = require(process.env.PLAYWRIGHT_PATH || "playwright");
       await p.locator("#slider").fill("24");
       assert.match(await p.innerText("#step"), /24 \/ 53/);
       await p.click("#take");
+      assert.match(
+        await p.innerText("#deploymentHint"),
+        /pola 171 w rundzie 3/,
+      );
       await p.screenshot({ path: "local/practice-dialog.png" });
       await p.click("#fight");
       await p.waitForFunction(
@@ -73,7 +86,11 @@ const { chromium } = require(process.env.PLAYWRIGHT_PATH || "playwright");
         undefined,
         { timeout: 55000 },
       );
-      assert.match(await p.innerText("#practiceState"), /Walka otwarta/);
+      assert.match(
+        await p.innerText("#practiceState"),
+        /Walka otwarta.*8\/8.*HP 8\/8/,
+      );
+      assert.match(await p.innerText("#practiceState"), /Runda 3.*pola 171/);
       await p.click("#back");
       assert.match(await p.innerText("#step"), /24 \/ 53/);
     }

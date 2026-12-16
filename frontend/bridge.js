@@ -125,13 +125,11 @@ export function connect(current, stop) {
       }
       report.textContent =
         r.status === "decoded"
-          ? "Biblioteka x86 · zgodne dane obu armii i bohaterów. Liczba oddziałów: " +
-            q.state.stacks.length +
-            ". To test danych. Gra nie przejęła tury."
+          ? "Biblioteka x86 potwierdziła zgodność danych obu armii i bohaterów. Wynik ustawienia w grze sprawdzisz w sekcji treningu."
           : r.status === "playing"
             ? "Moduł potwierdził ruch w HotA."
             : r.status === "disconnected"
-              ? "Starter sprawdził stan. HotA nie odebrała pozycji — brak zgodnego modułu gry."
+              ? "Brak połączenia z odbiornikiem diagnostycznym x86."
               : r.status === "mismatch"
                 ? "Odbiornik zwrócił inne dane. Nie potwierdzono kontroli."
                 : "Brak potwierdzenia odbioru.";

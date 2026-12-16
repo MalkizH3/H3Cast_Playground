@@ -522,6 +522,34 @@ header {
   line-height: 1.45;
   margin: 8px 0 12px;
 }
+#deployment,
+#skipOption {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  font-weight: 600;
+  color: #cdf6df;
+}
+#deploy,
+#skipTactics {
+  width: 17px;
+  height: 17px;
+  margin: 0;
+  accent-color: #9ee1bb;
+}
+#skipOption[hidden] {
+  display: none;
+}
+#skipOption {
+  margin-top: 8px;
+  font-size: 13px;
+  font-weight: 400;
+}
+#practice #deploymentHint {
+  color: #b6d6cc;
+  font-size: 13px;
+}
 #practiceActions {
   display: flex;
   flex-wrap: wrap;

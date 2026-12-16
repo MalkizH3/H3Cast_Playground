@@ -8,6 +8,9 @@ from struct import pack
 import threading
 import subprocess
 from .window import drive
+from .deployment import prepare
+from .initiative import select_turn
+from .combat import deploy, check_profile
 
 PROFILE = "arena08"
 EXE = "h3hota HD.exe"
@@ -406,6 +409,7 @@ class Arena:
         self.error = ""
         self.busy = False
         self.lease = None
+        self.placement = None
 
     def _profile(self):
         import msvcrt
@@ -452,7 +456,12 @@ class Arena:
                 and self.state == "ready"
             ):
                 self.state = "idle"
-            return {"state": self.state, "error": self.error, "busy": self.busy}
+            return {
+                "state": self.state,
+                "error": self.error,
+                "busy": self.busy,
+                "placement": self.placement if self.state == "ready" else None,
+            }
 
     def start(self, data):
         if data.get("mode") == "demo":
@@ -462,6 +471,11 @@ class Arena:
         else:
             raise ValueError("mode")
         rosters = training(q)
+        deployment = None
+        if q and data.get("deploy") is True:
+            skip = data.get("skipTactics", True) is True
+            rows, added = prepare(q, rosters, skip)
+            deployment = rows, added, skip, select_turn(q, rows) if skip else None
         plan = encode(rosters, q is None, battle_tile(q))
         neutral = rosters[1]
         with self.lock:
@@ -481,11 +495,12 @@ class Arena:
             self.state = "preparing"
             self.error = ""
             self.busy = True
+            self.placement = None
             threading.Thread(
-                target=self._run, args=(plan, neutral), daemon=True
+                target=self._run, args=(plan, neutral, deployment), daemon=True
             ).start()
 
-    def _run(self, plan, neutral):
+    def _run(self, plan, neutral, deployment):
         def notify(stage):
             with self.lock:
                 self.state = stage
@@ -494,6 +509,8 @@ class Arena:
             fresh = self.child is None or self.child.poll() is not None
             if fresh:
                 self._profile()
+            if deployment:
+                check_profile(self.folder)
             path = self.folder / "Maps" / "Playground.h3m"
             tmp = path.with_suffix(".tmp")
             tmp.write_bytes(plan)
@@ -502,7 +519,19 @@ class Arena:
                 raise ValueError("Anulowano trening.")
             if fresh:
                 self._open()
-            drive(self.child, neutral, notify, self.cancel)
+            drive(
+                self.child, neutral, notify, self.cancel, stop_at_world=bool(deployment)
+            )
+            if deployment:
+                notify("deploying")
+                rows, added, skip, turn = deployment
+                result = deploy(self.child, self.folder, rows, self.cancel, skip, turn)
+                with self.lock:
+                    self.placement = {
+                        **result,
+                        "trainingTactics": added,
+                        "skipTactics": skip,
+                    }
             notify("ready")
         except Exception as exc:
             with self.lock:
