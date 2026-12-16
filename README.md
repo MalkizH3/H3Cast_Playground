@@ -1,5 +1,7 @@
 # H3Cast Playground 0.9.1
 
+**[Jak to działa? Od powtórki H3Cast do grywalnej bitwy w HotA](JAK-TO-DZIALA.md)** · Kopia treningowa, generowanie mapy i przejęcie tury
+
 ## Jak zagrać
 
 1. Otwórz Start-H3Cast.pyw w Pythonie 3.11 na Windowsie. W nagłówku sprawdź wersję 0.9.1. Stary starter trzeba zamknąć. Sam plik HTML służy do oglądania powtórek.
