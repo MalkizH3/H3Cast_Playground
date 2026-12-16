@@ -1,0 +1,11 @@
+/local/
+/dist/
+/build/
+/node_modules/
+**/__pycache__/
+*.h3cast
+*.ndjson
+*.lod
+.env
+.ruff_cache/
+*.pyc

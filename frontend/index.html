@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="pl">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width, initial-scale=1"
+  /><meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'none'; img-src data:; connect-src 'self'; script-src 'unsafe-inline';style-src 'unsafe-inline'"
+  /><title>H3Cast Playground 0.6.1</title>
+  <style>
+    /*STYLE*/
+  </style>
+  <header>
+    <h1>
+      <span class="gold">⬡</span> H3Cast <em>Playground</em>
+      <small>0.6.1</small>
+    </h1>
+    <select id="match" aria-label="Mecz"></select
+    ><button id="openFile">＋ Otwórz .h3cast</button
+    ><input id="file" type="file" accept=".h3cast" hidden /><button id="take">
+      Zagraj za gracza · test</button
+    ><button id="save">↓ Eksport JSON</button>
+  </header>
+  <div id="local">
+    <button id="choose">▤ Wczytaj grafiki HotA</button
+    ><input id="folder" type="file" webkitdirectory multiple hidden /><span
+      id="status"
+      >Wskaż C:\HotA eng\Data • Grafiki pozostają w tej karcie. Bez folderu
+      zobaczysz żetony.</span
+    ><label><input type="checkbox" id="animated" checked /> Animacje</label
+    ><label
+      ><input type="checkbox" id="moves" style="width: auto" /> Zasięg</label
+    ><label><input id="grid" type="checkbox" checked /> Siatka</label
+    ><small id="bridge"></small><button id="cardBtn">Bohaterowie ↓</button>
+  </div>
+  <div id="err" role="alert"></div>
+  <main>
+    <aside>
+      <h2 id="count">WALKI</h2>
+      <div id="list"></div>
+    </aside>
+    <article>
+      <section id="heroes"></section>
+      <svg id="map" viewBox="0 0 800 560"></svg>
+      <div id="log"></div>
+      <nav>
+        <input
+          type="range"
+          id="slider"
+          min="0"
+          value="0"
+          aria-label="Numer akcji"
+        /><button id="start" title="Początek">|◀</button
+        ><button id="prev" title="Wstecz">◀</button
+        ><button id="play">▶ Odtwórz</button
+        ><button id="next" title="Odtwórz jedną akcję (→)">▶</button
+        ><button id="end" title="Koniec">▶|</button
+        ><select id="speed" aria-label="Tempo">
+          <option>0.5×</option>
+          <option selected>1×</option>
+          <option>2×</option>
+          <option>4×</option></select
+        ><b id="step"></b>
+      </nav>
+    </article>
+    <aside>
+      <h2>WYBRANY ODDZIAŁ</h2>
+      <img id="mini" hidden alt="" /><button id="jump">
+        Następna tura gracza
+      </button>
+      <div id="unit"></div>
+      <div id="details"></div>
+      <p id="notes"></p>
+      <small>Kliknij jednostkę lub wybierz oddział z listy.</small
+      ><select
+        id="pick"
+        style="width: 100%; margin-top: 10px"
+        aria-label="Oddział"
+      ></select>
+    </aside>
+  </main>
+  <details id="cards" open>
+    <summary>Bohaterowie · wyposażenie i czary</summary>
+    <p>
+      Statystyki walki z wybranej klatki. Umiejętności, ekwipunek i czary według
+      dostępnych danych sprzed walki. ID oznacza brak nazwy.
+    </p>
+    <div id="heroCards"></div>
+  </details>
+  <footer>
+    <span class="a">⬢ Atakujący</span><span class="d">⬢ Obrońca</span
+    ><span class="gold">◇ Wybrany</span> ▧ Przeszkoda · † Polegli · ↔ Akcja ·
+    Spacja odtwarza · 0.6.1 / tylko odczyt
+  </footer>
+
+  <dialog id="training">
+    <h2>ODBIORNIK x86 · DIAGNOSTYKA</h2>
+    <h1 id="takeTitle"></h1>
+    <p id="aim"></p>
+    <div id="preview"></div>
+    <p id="report"></p>
+    <p>
+      Podgląd dotyczy chwili przed decyzją. Kolejka dalszych ruchów i generator
+      losowy nie są potwierdzone w zapisie.
+    </p>
+    <footer><button id="back">Wróć do analizy</button></footer>
+  </dialog>
+  <script>
+    /*BUNDLE*/
+  </script>
+</html>
