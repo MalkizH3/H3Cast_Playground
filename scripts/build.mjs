@@ -43,16 +43,22 @@ for (const f of [
   "bridge/__init__.py",
   "bridge/session.py",
   "bridge/hota.py",
+  "bridge/arena.py",
+  "bridge/window.py",
   "bridge/projection.py",
   "bridge/server.py",
   "Start-H3Cast.pyw",
 ])
   copyFileSync(f, out + "/" + f);
 if (nativeReady)
-  for (const file of nativeFiles)
-    copyFileSync("build/" + file, out + "/" + file);
+  for (const file of nativeFiles) {
+    const src = "build/" + file,
+      dst = out + "/" + file;
+    if (!existsSync(dst) || !readFileSync(src).equals(readFileSync(dst)))
+      copyFileSync(src, dst);
+  }
 console.log(
-  "Playground 0.7.0 | powtórki:",
+  "Playground 0.8.0 | powtórki:",
   replays.length,
   "| x86:",
   nativeReady ? "build" : "brak, zbuduj moduł natywny",

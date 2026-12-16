@@ -10,7 +10,7 @@ POST decoded confirms only the typed projection. A decoded ticket cannot produce
 
 Obsługa protokołu 2 na wejściu. Odbiornik diagnostyczny 0.7 odsyła dodatkowo pole projection w decoded. Brak tego pola wyklucza potwierdzenie. Transport to JSON UTF-8 z liczbami całkowitymi. Nie współdzielimy struktur pamięci. Bibliotekę i host należy przebudować razem. Powtórka jest jedynym źródłem pozycji. HotA zachowuje kontrolę nad swoją rozgrywką i zapisami. Zamknięcie okna analizy anuluje oczekiwanie. Otwarcie nowej sesji ustala nowy punkt odniesienia dla GM1.
 
-Tylko przeglądarka startera może pytać o archiwa instalacji i ich wycinki przez POST. Lista nazw jest zamknięta. Ping zwraca oddzielnie stan procesu i nagłówka BATTLE.GM1. Zmiana pliku nie jest zdarzeniem przejęcia tury, nie identyfikuje też meczu. Nie istnieje kanał zapisu do gry. W tym wydaniu serwer dopuszcza wyłącznie decode-x86. Odrzuca żądania trybu game i potwierdzenia ack.
+Tylko przeglądarka startera może pytać o archiwa instalacji i ich wycinki przez POST. Lista nazw jest zamknięta. Ping informuje o wykryciu procesu. Kanał x86 dopuszcza wyłącznie decode-x86 i odrzuca komunikaty game oraz ack.
 
 Pole projection zawiera trzy tablice. Kolejność pól jest częścią umowy.
 
@@ -19,3 +19,11 @@ Pole projection zawiera trzy tablice. Kolejność pól jest częścią umowy.
 - units zachowuje kolejność oddziałów w stanie. Wiersz zawiera stronę, slot, numer oddziału, pole, ID stworzenia, liczebność, maksymalne HP, utracone HP, atak, obronę, szybkość, strzały, kontry, kierunek w lewo, oczekiwanie, zakończony ruch, obronę, dwupolowość, latanie i tablicę trójek ID czaru, liczba rund i poziom.
 
 Brak listy daje null, pusta lista pozostaje pusta. Brak opcjonalnej liczby lub flagi oznaczamy -1. Zero zachowuje swoje znaczenie. Odczyt nie obejmuje wszystkich właściwości silnika, w tym pełnej kolejki, losowości i geometrii przeszkód.
+
+## 0.8 · próba w grze
+
+Oddzielny kanał przeglądarki startera. POST practice z mode demo oznacza ustawione na stałe 20 na 30. Dla mode replay pole frame zawiera kopię freezeTurn. Serwer dopuszcza ją niezależnie od tury aktualnego oddziału, ponieważ tworzy nową walkę. Aplikacja nie przyjmuje ścieżek, klawiszy, plików scenariuszy ani poleceń powłoki od przeglądarki.
+
+POST practice-status co 450 ms zwraca state, busy i error. Sekwencja obejmuje preparing, menu, single, scenario, world, battle i ready. Fokus może wstrzymać przejście. Limit oczekiwania na jeden ekran wynosi 22 sekundy. Status ready potwierdza rozpoznanie paska bitwy. Nie dowodzi zgodności pełnego stanu. POST practice-cancel przerywa kolejne kroki automatyzacji bez zamykania gry. Nadaje się tylko do jednej sesji treningowej naraz.
+
+W profilu powstaje wewnętrzny scenariusz HotA 1.8.1. Obsługiwane są dwie armie po 1–7 oddziałów, z maksymalnie 65535 jednostkami na slot. Gracz staje po lewej. Przeciwnik bez bohatera trafia do garnizonu. W walce właściwej ruchy i obliczenia są pod kontrolą HotA. Przeglądarka zachowuje oryginalną klatkę.

@@ -17,3 +17,9 @@ Zastosowano game-recon, game-research-websearch i mashup-mods. Zapytania obejmow
 ## Wynik testów 0.7
 
 16 grudnia 2026. Potwierdzono uruchomienie lokalnej HotA, działające okno o tytule Heroes of Might and Magic III: Horn of the Abyss, odczyt starszego GM1 i automatyczne załadowanie grafik. Prywatny zrzut local/diagnostics.png dokumentuje widok testu w Chrome. Symulowaną zmianę zapisu sprawdzono w katalogu tymczasowym. Siedem testów Pythona, cztery JS, regresja 631 pozycji i oba tryby Chrome przeszły. Nie ma potwierdzenia przyjęcia stanu przez silnik.
+
+## 0.8 · 16 grudnia 2026
+
+Zgodnie z uwagą użytkownika usunięto odczyt BATTLE.GM1. Poprzedni eksperyment śledził niezależną rozgrywkę. Wykorzystano game-automation z Universal Moddera oraz podejście do wymiany stanu z mashup-mods. Zapytania o Heroes 3 command line start scenario i запуск карты h3hota.exe nie ujawniły potwierdzonego przełącznika do startu w środku tury. Sprawdzono alternatywę w osobnym oknie gry za zgodą użytkownika.
+
+HotA 1.8.1 EN, HD, okno 800 × 600. W pierwszej próbie skorygowano wypełnienie nieaktywnych graczy w nagłówku scenariusza. Przejścia N, S, B i strzałka w prawo dla bohatera lub w górę dla garnizonu poprzedza rozpoznanie konkretnego ekranu. Wykrycie paska bitwy kończy sterowanie. W folderze prywatnym local zrzuty battle.png, titans.png, move.png, action24-ready.png oraz result.png dokumentują demo, ruch taktyczny, armie po stratach oraz walkę bohaterów. Okna prób zostały zamknięte bez zamykania pierwotnego okna HotA. Wyniki zestawiono w PROGRESS.md.

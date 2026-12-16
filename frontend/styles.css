@@ -508,3 +508,55 @@ header {
     padding: 14px;
   }
 }
+#practice {
+  padding: 15px 16px;
+  background: #102c2b;
+  border: 1px solid #356b60;
+  border-radius: 12px;
+}
+#practice h3 {
+  margin: 0;
+  color: #a6e5cb;
+}
+#practice p {
+  line-height: 1.45;
+  margin: 8px 0 12px;
+}
+#practiceActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+#practiceActions button {
+  font-size: 13px;
+}
+#fight {
+  background: #9ee1bb;
+  border-color: #94d9b6;
+  color: #10271f;
+  font-weight: 700;
+}
+#practiceState {
+  color: var(--gold);
+  font-weight: 600;
+}
+#practiceState:empty {
+  display: none;
+}
+#practiceHint {
+  display: block;
+  margin-top: 8px;
+}
+#training #handoff {
+  margin: 12px 0;
+}
+#training #report {
+  margin: 12px 0 4px;
+}
+#training #back {
+  padding: 8px 14px;
+}
+#training #limitations {
+  margin: 8px 0;
+}

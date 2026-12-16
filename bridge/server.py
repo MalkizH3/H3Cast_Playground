@@ -59,7 +59,20 @@ class Handler(BaseHTTPRequestHandler):
                 raise ValueError("body")
             route = self.path.split("/")[-1]
             installation = self.server.installation
-            if role == "web" and route == "archives":
+            if role == "web" and route in (
+                "practice",
+                "practice-status",
+                "practice-cancel",
+            ):
+                arena = self.server.arena
+                if arena is None:
+                    return self.send(409, b"{}")
+                if route == "practice":
+                    arena.start(data)
+                elif route == "practice-cancel":
+                    arena.cancel.set()
+                result = arena.status()
+            elif role == "web" and route == "archives":
                 result = installation.archives() if installation else []
             elif role == "web" and route == "slice" and installation:
                 chunk = installation.read(data["name"], data["start"], data["end"])
@@ -81,10 +94,11 @@ class Handler(BaseHTTPRequestHandler):
         self.send(200, json.dumps(result).encode())
 
 
-def create(page, installation=None):
+def create(page, installation=None, arena=None):
     srv = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
     srv.host = "127.0.0.1:" + str(srv.server_port)
     srv.link = Session()
+    srv.arena = arena
     srv.page = page
     srv.installation = installation
     return srv

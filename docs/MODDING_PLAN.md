@@ -1,9 +1,11 @@
-# HotA i H3Cast · 0.7
+# Trening offline · 0.8
 
-Lokalny Windows x64, C:\HotA eng, h3hota HD.exe z wersją pliku 3.2, kod natywny x86. Wersja pliku nie ustala wydania HotA. HD_Launcher.exe 5.7.0.7. Ustawienia HD Modu w _HD3_Data/Settings/hota.ini. Pliki gry pozostają na miejscu.
+Dane wejściowe pochodzą z obserwowanej powtórki. Mechanizm nie korzysta z osobistych zapisów rozgrywki. HotA z HD Modem jest uruchamiana z projektu w osobnym profilu, z własnymi katalogami Maps, games i własną konfiguracją okna. Profile użytkownika pozostają poza testem. Nie instalujemy dodatkowego loadera.
 
-Skan Universal Moddera rozpoznał plik ASI. MP3DEC.ASI opisuje się jako Miles Sound System, więc ten wynik nie potwierdza loadera wtyczek. Brak rozpoznania zabezpieczeń przez skaner nie dowodzi ich braku. Testy dotyczą powtórek offline. Nie korzystamy z lobby, zapisu wieloosobowego ani modyfikacji plików gry.
+## Zakres próby
 
-Wybrana droga to wymiana stanu. Playground odczyta archiwa i sprawdzi, czy pojedynczy zapis games/BATTLE.GM1 zmienił się od startu. Po drugiej stronie host x86 odeśle pola obu armii i bohaterów. Podstawą oceny będzie porównanie wyniku z powtórką, w tym test celowej zamiany danych przeciwnika. Osobno sprawdzimy starszy i zmieniony plik GM1. Nie będzie mapy, zmian konfiguracji, kopiowania zasobów do projektu ani instalacji wtyczek.
+Przenieść skład obu armii, doprowadzić do prawdziwego ekranu walki i potwierdzić możliwość wykonania ruchu. Hipotezę sprawdzono w angielskiej wersji 1.8.1. Dla innego wydania lub innego wyglądu menu może być potrzebna ponowna kalibracja rozpoznawania przycisków.
 
-Niewiadomą pozostaje sposób uruchomienia bitwy na żądanie z menu i potwierdzania aktywnego oddziału przez sam silnik. Wykrycie procesu, nagłówka zapisu i odpowiedzi x86 to trzy niezależne wyniki.
+## Zasady
+
+Używać tylko plików lokalnej instalacji użytkownika. Nie udostępniać local, dist ani zrzutów okien. Wysyłać polecenia wyłącznie do pierwszoplanowego okna procesu treningowego. Jeśli identyfikacja zawiedzie, zatrzymać automatyzację. Nie używać lobby. Nie utożsamiać przyjęcia danych przez x86 z uruchomieniem bitwy ani początku nowej bitwy z przejęciem dokładnego stanu tury.

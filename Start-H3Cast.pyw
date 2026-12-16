@@ -4,8 +4,11 @@ from pathlib import Path
 import ctypes, os, subprocess, sys, time, webbrowser
 
 root = Path(__file__).resolve().parent
+if (root / "scripts" / "build.mjs").is_file():
+    root = root / "dist"
 sys.path.insert(0, str(root))
 from bridge.server import create
+from bridge.arena import Arena, PROFILE
 from bridge.hota import Installation, running
 
 game = Path(r"C:\HotA eng\h3hota HD.exe")
@@ -24,10 +27,25 @@ def ensure_game():
 def launch():
     for dep in (page, root / "H3PGHost.exe", root / "H3PGReceiver.dll"):
         if not dep.is_file():
-            raise FileNotFoundError(dep)
-    with create(page, Installation(game.parent)) as srv:
+            raise FileNotFoundError(
+                f"Brakuje pliku {dep.name} w folderze {root}.\nSprawdź, czy folder dist jest kompletny."
+            )
+    ctypes.windll.user32.SetProcessDPIAware()
+    parent = (
+        root.parent / "local"
+        if (root.parent / "scripts" / "build.mjs").is_file()
+        else root / "local"
+    )
+    arena = Arena(game.parent, parent / PROFILE)
+    with create(page, Installation(game.parent), arena) as srv:
         base = "http://" + srv.host
-        srv.link.existing = ensure_game()
+        srv.link.existing = running()
+        if not srv.link.existing:
+            try:
+                arena.warm()
+            except (OSError, ValueError) as exc:
+                arena.state = "error"
+                arena.error = str(exc)
         env = dict(
             os.environ, H3PG_ENDPOINT=base + "/engine/", H3PG_SESSION=srv.link.native
         )

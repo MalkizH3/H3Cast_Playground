@@ -1,17 +1,18 @@
-# H3Cast Playground 0.7.0
+# H3Cast Playground 0.8.0
 
-## Stan integracji
+## Wyniki
 
-Na Windows uruchomiono h3hota HD.exe z istniejącej instalacji. Potwierdzono działające okno gry i wykrycie procesu przez Playground. Sprawdzono rzeczywisty nagłówek istniejącego zapisu sprzed bitwy. Zmiany pliku testowano na danych tymczasowych. Nie rozegrano meczu ani nie zmieniano zapisów użytkownika.
+Na Windowsie z angielską HotA 1.8.1 i HD Modem uruchomiono w osobnym profilu grę jednoosobową.
 
-W Chrome sprawdzono automatyczne pobieranie grafik w starterze i ręczny wybór katalogu w samodzielnym HTML. Dwa lokalne mecze zawierają 26 walk, 951 stanów i 631 pozycji gracza. W 617 przypadkach zapis zawiera zdarzenie rozpoczęcia tury, w 14 aktywny oddział wynika z następnej akcji. W 93 pozycjach występowały aktywne efekty czarów.
+- Demo 20 pikinierów przeciw 30 goblinom doszło do ekranu walki.
+- W pierwszej walce H3Cast z Tancredem pojawili się dwaj Tytani oraz siedem oddziałów żywiołaków. W fazie taktyki przesunięto Tytana. HotA przyjęła ruch.
+- Test z Chrome wybrał akcję 24 w trzeciej rundzie. W nowej walce HotA pojawiło się dwóch Tytanów oraz sześć oddziałów po 1, 7, 7, 10, 10 i 10 jednostek. Powrót do analizy zachował akcję 24.
+- W próbie dwóch bohaterów strona broniąca z H3Cast została umieszczona po lewej. Obie armie liczyły po siedem oddziałów.
 
-Odbiornik x86 odczytał pola opisane w CONTRACT.md we wszystkich 631 pozycjach. Odrzucił 15 niepoprawnych pakietów. Testy JS i Pythona obejmują wartości nieznane, celową zmianę HP przeciwnika, anulowanie odbioru i blokadę nieuprawnionego potwierdzenia przejęcia gry.
+W testach bez uruchamiania każdej bitwy zweryfikowano skład dla 631 pozycji z 26 walk. Test regresji dodatkowo porównuje pola x86 z powtórkami i odrzuca 15 wadliwych pakietów. Przeszły też 4 testy JS, 10 testów Pythona i test Chrome z odczytem grafik oraz samodzielnym HTML.
 
-## Granica i kolejny eksperyment
+## Następny krok
 
-HotA nie zaimportowała żadnej pozycji. Proces, nagłówek BATTLE.GM1 i potwierdzenie odczytu struktur C nie wystarczają do wznowienia tury. Nie znaleziono udokumentowanego interfejsu do tego celu w zbadanych źródłach.
+Sprawdzić wpływ premii bohaterów i artefaktów na statystyki. Aktualny mechanizm nie odtwarza kolejki, obrażeń ostatniej jednostki, pozycji na heksach ani stanu losowego. Od uruchomienia treningu do przejęcia dokładnej tury nadal brakuje możliwości inicjalizacji tych pól w silniku. Prywatne zapisy gracza nie są powiązane z powtórką.
 
-Najbliższy test integracyjny wymaga potwierdzonego sposobu uruchomienia bitwy offline z menu gry oraz odczytania wyniku z silnika. Minimalny przykład to 20 pikinierów przeciw 30 goblinom bez mapy do ręcznego ładowania. Przed rozbudową synchronizacji należy potwierdzić, że gra faktycznie wyświetla te armie, przyjmuje ruch gracza oraz pozwala wyjść do menu. Osobną kwestią pozostaje dostępność kolejki i stanu losowości w danych H3Cast.
-
-[Plan i instalacja](MODDING_PLAN.md) · [Źródła i testy](MODLOG.md) · [Umowa danych](CONTRACT.md)
+[Plan](MODDING_PLAN.md) · [Dziennik](MODLOG.md) · [Umowa danych](CONTRACT.md)

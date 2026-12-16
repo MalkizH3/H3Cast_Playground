@@ -20,6 +20,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_PATH || "playwright");
     await p.waitForSelector("#list button");
     assert.equal(await p.locator("#list button").count(), 9);
     await p.click("#take");
+    await p.click("#handoff summary");
     await p.waitForFunction(() =>
       document.querySelector("#report").textContent.includes("Biblioteka x86"),
     );
@@ -33,15 +34,6 @@ const { chromium } = require(process.env.PLAYWRIGHT_PATH || "playwright");
       );
     }
     if (process.env.HOTA_DATA) {
-      await p.waitForFunction(
-        () => document.querySelector("#battleSave").textContent.length > 0,
-      );
-      if (
-        fs.existsSync(
-          require("path").join(process.env.HOTA_DATA, "../games/BATTLE.GM1"),
-        )
-      )
-        assert.match(await p.innerText("#battleSave"), /Zapis sprzed/);
       await p.click("#refresh");
       await p.screenshot({ path: "local/diagnostics.png" });
     }
@@ -70,6 +62,21 @@ const { chromium } = require(process.env.PLAYWRIGHT_PATH || "playwright");
     const v = JSON.parse(fs.readFileSync(await file.path()));
     assert.equal(v.index, 1);
     assert.equal(v.state.stacks.length, 9);
+    if (process.env.HOTA_PRACTICE_TEST) {
+      await p.locator("#slider").fill("24");
+      assert.match(await p.innerText("#step"), /24 \/ 53/);
+      await p.click("#take");
+      await p.screenshot({ path: "local/practice-dialog.png" });
+      await p.click("#fight");
+      await p.waitForFunction(
+        () => !document.querySelector("#fight").disabled,
+        undefined,
+        { timeout: 55000 },
+      );
+      assert.match(await p.innerText("#practiceState"), /Walka otwarta/);
+      await p.click("#back");
+      assert.match(await p.innerText("#step"), /24 \/ 53/);
+    }
     await p.selectOption("#match", "1");
     assert.equal(await p.locator("#list button").count(), 17);
     await p.click("#end");
@@ -83,7 +90,9 @@ const { chromium } = require(process.env.PLAYWRIGHT_PATH || "playwright");
     );
     await p.waitForSelector("#list button");
     await p.click("#take");
+    await p.click("#handoff summary");
     assert.match(await p.innerText("#report"), /Start-H3Cast/);
+    assert.ok(await p.isDisabled("#fight"));
     assert.equal(await p.locator("#refresh").isVisible(), false);
     await p.click("#back");
     if (process.env.HOTA_DATA) {

@@ -1,10 +1,8 @@
 """Read-only signals and local resource ranges from one configured installation."""
 
 import csv
-import gzip
 import os
 import subprocess
-import zlib
 from pathlib import Path
 
 ARCHIVES = (
@@ -30,28 +28,9 @@ def running():
     )
 
 
-def inspect_save(path):
-    try:
-        if path.is_symlink():
-            return ("unreadable", None)
-        stat = path.stat()
-        if not 0 < stat.st_size <= 64 * 1024 * 1024:
-            return ("unreadable", None)
-        with gzip.open(path, "rb") as f:
-            if f.read(8) != b"H3SVG\0\0\0":
-                return ("unreadable", None)
-        return ("header", (stat.st_mtime_ns, stat.st_size))
-    except FileNotFoundError:
-        return ("absent", None)
-    except (OSError, EOFError, zlib.error):
-        return ("unreadable", None)
-
-
 class Installation:
     def __init__(self, root, probe=running):
         self.probe = probe
-        self.save = root / "games" / "BATTLE.GM1"
-        self.baseline = inspect_save(self.save)
         self.files = {}
         folder = root / "Data"
         for name in ARCHIVES:
@@ -64,20 +43,7 @@ class Installation:
             live = self.probe()
         except (OSError, subprocess.SubprocessError):
             live = None
-        state, stamp = inspect_save(self.save)
-        if state == "header":
-            state = (
-                "unknown"
-                if self.baseline[0] == "unreadable"
-                else "changed"
-                if stamp != self.baseline[1]
-                else "existing"
-            )
-        return {
-            "running": live,
-            "save": state,
-            "mtime": stamp[0] // 1000000 if stamp else None,
-        }
+        return {"running": live}
 
     def archives(self):
         return [

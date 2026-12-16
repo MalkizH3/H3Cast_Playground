@@ -6,19 +6,19 @@
   /><meta
     http-equiv="Content-Security-Policy"
     content="default-src 'none'; img-src data:; connect-src 'self'; script-src 'unsafe-inline';style-src 'unsafe-inline'"
-  /><title>H3Cast Playground 0.7.0</title>
+  /><title>H3Cast Playground 0.8.0</title>
   <style>
     /*STYLE*/
   </style>
   <header>
     <h1>
       <span class="gold">⬡</span> H3Cast <em>Playground</em>
-      <small>0.7.0</small>
+      <small>0.8.0</small>
     </h1>
     <select id="match" aria-label="Mecz"></select
     ><button id="openFile">＋ Otwórz .h3cast</button
     ><input id="file" type="file" accept=".h3cast" hidden /><button id="take">
-      Zagraj za gracza · test</button
+      Zagraj za gracza</button
     ><button id="save">↓ Eksport JSON</button>
   </header>
   <div id="local">
@@ -91,24 +91,36 @@
   <footer>
     <span class="a">⬢ Atakujący</span><span class="d">⬢ Obrońca</span
     ><span class="gold">◇ Wybrany</span> ▧ Przeszkoda · † Polegli · ↔ Akcja ·
-    Spacja odtwarza · 0.7.0 / tylko odczyt
+    Spacja odtwarza · 0.8.0 / analiza powtórki
   </footer>
 
   <dialog id="training">
-    <h2>HOTA · TEST PRZEKAZANIA TURY</h2>
+    <h2>HOTA · TRENING OFFLINE</h2>
     <h1 id="takeTitle"></h1>
     <p id="aim"></p>
-    <div id="handoff">
+    <div id="practice">
+      <h3>Nowa walka z pozostałymi oddziałami</h3>
+      <p>
+        HotA ustawi ocalałe oddziały od początku, z pełnym zdrowiem. Zaczynasz
+        jako atakujący. Gra ustali kolejność, przeszkody i manę. Efekty z
+        poprzednich tur nie przechodzą.
+      </p>
+      <div id="practiceActions">
+        <button id="fight">Rozegraj w HotA</button>
+        <button id="demo">Test · 20 pikinierów na 30 goblinów</button>
+      </div>
+      <p id="practiceState" role="status"></p>
+      <small id="practiceHint"
+        >Osobne okno 800 × 600. Pozostaw je aktywne do rozpoczęcia walki.</small
+      >
+    </div>
+    <details id="handoff">
+      <summary>Diagnostyka połączenia</summary>
       <p id="report" role="status"></p>
       <div id="signals">
         <span id="process"></span><button id="refresh">Odśwież</button>
       </div>
-      <small id="saveInfo">BATTLE.GM1 · <span id="battleSave"></span></small>
-      <small
-        >To lokalny zapis przed walką. Nie wiadomo, czy dotyczy wybranego
-        meczu.</small
-      >
-    </div>
+    </details>
     <h2>DANE Z POWTÓRKI</h2>
     <div id="audit"></div>
     <p id="limitations">

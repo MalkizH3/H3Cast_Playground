@@ -1,18 +1,24 @@
-# H3Cast Playground 0.7.0
+# H3Cast Playground 0.8.0
 
-## Uruchomienie na Windowsie
+## Jak zagrać
 
-Otwórz `dist/Start-H3Cast.pyw` w Pythonie 3.11. Launcher sprawdza, czy działa HotA, i w razie potrzeby uruchamia `C:\HotA eng\h3hota HD.exe`. Otwiera widok w przeglądarce i uruchamia oddzielny proces diagnostyczny x86. Pozostaw pliki w katalogu dist razem.
+1. Uruchom Start-H3Cast.pyw w Pythonie 3.11 na Windowsie. Działa zarówno z katalogu projektu, jak i z dist. Jeśli poprzednia karta ma numer 0.7, otwórz nowy starter. Dla tej instalacji źródłem jest C:\HotA eng.
+2. Wybierz mecz i walkę. Przesuń suwak do wybranej akcji. Przycisk „Zagraj za gracza” otworzy podgląd oddziałów. Grafiki pochodzą z archiwów lokalnej gry.
+3. Kliknij „Rozegraj w HotA”. Drugi przycisk pozwala zamiast tego przetestować 20 pikinierów przeciw 30 goblinom.
+4. Pozostaw aktywne osobne okno gry 800 × 600. Gdy Windows pozostawi przeglądarkę na wierzchu, użyj Alt+Tab, żeby przejść do okna treningowego. Zaczekaj na ekran bitwy. W fazie taktyki może pojawić się zwykły komunikat gry.
+5. „Wróć do analizy” zachowuje pozycję suwaka. Aby zakończyć trening, zamknij tylko treningowe okno gry przez Alt+F4 i potwierdź wyjście. Przed kolejnym starciem zamknij poprzedni trening.
 
-1. Wybierz mecz i walkę. Aplikacja sama pobierze potrzebne grafiki z katalogu Data. Możesz także wskazać inny folder.
-2. Przesuń suwak lub kliknij „Następna tura gracza”. Kliknij „Zagraj za gracza · test”.
-3. Sprawdź źródło informacji o ruchu, obie armie, bohaterów oraz wynik porównania z biblioteką x86. „Wróć do analizy” zamyka okno bez modyfikacji powtórki.
+## Co odtwarza wersja 0.8
 
-Nagłówek informuje, czy w Windows działa proces o nazwie h3hota HD.exe lub h3hota.exe. Okno testu pokazuje osobno stan pliku games/BATTLE.GM1 i datę jego modyfikacji. Starter sprawdza jego nagłówek i porównuje czas oraz rozmiar z początkiem sesji. Zapis może pochodzić z zupełnie innej partii. Niczego nie ładuje do gry.
+To nowa walka od początku z ocalałymi oddziałami z wybranej klatki. Sterujesz stroną gracza po lewej. Skład i liczebności są przenoszone z powtórki. Generator wpisuje również dostępne statystyki, umiejętności dodatkowe, wyposażone artefakty i poznane czary bohatera. HotA może przeliczyć premie. Nie kopiujemy plecaka ani doświadczenia. Oryginalny obrońca w roli gracza zamienia się stronami z atakującym.
 
-Do samego oglądania otwórz `dist/Playground.html` w Chrome. Wczytaj powtórkę i wskaż lokalny folder Data, aby użyć grafik z gry.
+HotA ustawia oddziały od nowa i wylicza manę, inicjatywę i przeszkody. Nie odtwarzamy utraconego HP ostatniej jednostki, zużytych strzałów, pozycji, aktywnych efektów, losowości ani fazy rundy. Obsługiwane są bitwy polowe z maksymalnie siedmioma zwykłymi oddziałami po każdej stronie. Garnizon odwzorowuje neutralną armię. Oblężenia, klony i przywołania nie są obsługiwane.
 
-**„Zagraj za gracza”** przekazuje stan do testowego odbiornika x86. Potwierdzenie odbioru oznacza, że dane przeszły walidację. HotA nie rozpoczyna jeszcze walki z tego stanu.
+## Oddzielny profil
+
+Starter przygotowuje prywatną kopię plików potrzebnych do treningu w local/arena08, około 535 MiB. W samodzielnym wydaniu lokalny katalog znajduje się w dist. Menu angielskiej HotA 1.8.1 działa w oknie 800 × 600. Jeśli HotA jest już otwarta, starter uruchomi treningową kopię dopiero na żądanie. Nie obsługuje okien uruchomionych poza tą sesją. Trening jest przeznaczony do gry jednoosobowej offline. Nie używaj katalogu treningowego do własnych map, zapisów ani gry online.
+
+W tle powstaje wewnętrzny scenariusz Maps/Playground.h3m. Starter sam wybiera grę jednoosobową i rozpoczyna starcie. Nie pobiera map z sieci i nie odczytuje prywatnych zapisów gry. Dane pochodzą z plików .h3cast. Sam dist/Playground.html działa jako przeglądarka powtórek z ręcznym wyborem folderu Data.
 
 ## Budowanie
 
@@ -34,6 +40,6 @@ Opcjonalny plik `local/replays.json` zawiera tablicę powtórek w Base64. Bez ni
 ## Dodatkowe testy
 
 - `npm run regression` sprawdza lokalny zestaw powtórek i odbiornik x86.
-- `py -3.11 -I tests/smoke.py --browser` sprawdza widok w Chrome z lokalnymi meczami. Wymaga Playwright. Zmienna PLAYWRIGHT_PATH wskazuje moduł, a HOTA_DATA pozwala sprawdzić automatyczny i ręczny odczyt grafik z katalogu Data. Opcjonalny argument --launch uruchamia też prawdziwą HotA, jeśli jeszcze nie działa. Test nie otwiera meczu i nie zamyka gry.
+- `py -3.11 -I tests/smoke.py --browser` sprawdza widok w Chrome z lokalnymi meczami. Wymaga Playwright. Zmienna PLAYWRIGHT_PATH wskazuje moduł, a HOTA_DATA pozwala sprawdzić automatyczny i ręczny odczyt grafik z katalogu Data. Opcjonalny argument --launch uruchamia też prawdziwą HotA, jeśli jeszcze nie działa. Test --launch nie otwiera meczu i nie zamyka gry. Osobny test --browser --practice uruchamia trening dla akcji 24 w pierwszej wbudowanej walce. Wymaga wolnego profilu, pozostawia okno treningowe i może przejąć fokus.
 
 [Architektura](docs/ARCHITECTURE.md) · [Stan prac](docs/PROGRESS.md) · [Format komunikacji](docs/CONTRACT.md)

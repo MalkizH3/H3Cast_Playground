@@ -1,4 +1,3 @@
-import gzip
 import sys
 import tempfile
 import unittest
@@ -11,27 +10,47 @@ from bridge.session import Session
 from bridge.projection import projection
 
 
-class InstallationTests(unittest.TestCase):
-    def test_before_and_after(self):
+from bridge.arena import scenario, training, Arena
+from bridge.window import matches
+
+
+class PracticeTests(unittest.TestCase):
+    def test_fixed_armies(self):
+        import gzip, struct
+
+        actors, garrison, ground = training()
+        self.assertFalse(garrison)
+        raw = gzip.decompress(scenario())
+        for creature, n in ((0, 20), (84, 30)):
+            self.assertIn(
+                struct.pack("<HH", creature, n) + struct.pack("<HH", 65535, 0) * 6, raw
+            )
+        self.assertEqual(len(actors), 2)
+        self.assertEqual(ground, 2)
+
+    def test_no_save_access(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             (root / "games").mkdir()
-            path = root / "games" / "BATTLE.GM1"
-            sample = b"H3SVG\0\0\0"
-            app = Installation(root, lambda: False)
-            self.assertEqual(app.status()["save"], "absent")
-            path.write_bytes(gzip.compress(sample))
-            self.assertEqual(app.status()["save"], "changed")
-            app = Installation(root, lambda: True)
-            self.assertTrue(app.status()["running"])
-            self.assertEqual(app.status()["save"], "existing")
-            path.write_bytes(gzip.compress(sample + b"test"))
-            self.assertEqual(app.status()["save"], "changed")
-            path.write_bytes(b"partial")
-            self.assertEqual(app.status()["save"], "unreadable")
-            path.write_bytes(gzip.compress(b"not H3SVG"))
-            self.assertEqual(app.status()["save"], "unreadable")
+            (root / "games" / "BATTLE.GM1").write_bytes(b"unrelated")
+            self.assertEqual(
+                Installation(root, lambda: True).status(), {"running": True}
+            )
 
+    def test_rejects_empty_scene(self):
+        for screen in ("menu", "single", "scenario", "world", "battle"):
+            self.assertFalse(matches(bytes(800 * 600 * 4), screen))
+
+    def test_no_arbitrary_actions(self):
+        a = Arena(Path("unused"), Path("unused"))
+        with self.assertRaises(ValueError):
+            a.start({"mode": "load"})
+        with self.assertRaises(ValueError):
+            a.start({"mode": "replay", "frame": {"ended": True}})
+        self.assertIsNone(a.child)
+
+
+class InstallationTests(unittest.TestCase):
     def test_local_files(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

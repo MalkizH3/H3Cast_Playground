@@ -2,6 +2,7 @@ import { local, post, displayGame } from "./installation.js";
 import { $, esc } from "./dom.js";
 import { key, sides, unitName } from "../core/units.js";
 import { freezeTurn, eligible } from "../core/turn.js";
+import { openPractice, closePractice } from "./practice.js";
 import { auditTurn } from "../core/audit.js";
 export function connect(current, stop) {
   let ticket = null,
@@ -90,6 +91,7 @@ export function connect(current, stop) {
         return row;
       }),
     );
+    openPractice(q);
     $("training").showModal();
     $("training").scrollTop = 0;
     let report = $("report");
@@ -125,7 +127,7 @@ export function connect(current, stop) {
         r.status === "decoded"
           ? "Biblioteka x86 · zgodne dane obu armii i bohaterów. Liczba oddziałów: " +
             q.state.stacks.length +
-            ". Gra nie przejęła tury."
+            ". To test danych. Gra nie przejęła tury."
           : r.status === "playing"
             ? "Moduł potwierdził ruch w HotA."
             : r.status === "disconnected"
@@ -143,6 +145,7 @@ export function connect(current, stop) {
   };
   $("back").onclick = () => $("training").close();
   $("training").onclose = () => {
+    closePractice();
     requestId++;
     if (ticket) post("cancel", { ticket }).catch(() => {});
     ticket = null;

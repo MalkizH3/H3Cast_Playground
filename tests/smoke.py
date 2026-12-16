@@ -59,7 +59,14 @@ if live:
     assert install.status()["running"], "No HotA process"
     os.environ["HOTA_LIVE_TEST"] = "1"
     print("HotA process detected. Already running:", existing)
-with p["create"](p["page"], install) as srv:
+arena = None
+if "--practice" in sys.argv:
+    assert "--browser" in sys.argv and not live
+    p["ctypes"].windll.user32.SetProcessDPIAware()
+    arena = p["Arena"](p["game"].parent, out.parent / "local" / "arena08")
+    arena.warm()
+    os.environ["HOTA_PRACTICE_TEST"] = "1"
+with p["create"](p["page"], install, arena) as srv:
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     env = dict(
         os.environ,
@@ -89,9 +96,12 @@ with p["create"](p["page"], install) as srv:
                 ],
                 check=True,
             )
+        if arena:
+            assert arena.status()["state"] == "ready"
+            print("Training PID:", arena.child.pid)
         print(
             "OK: x86 receiver confirmed frame 40, round 2.",
-            "HotA process checked." if live else "No game was started.",
+            "HotA process checked." if live or arena else "No game was started.",
         )
     finally:
         srv.shutdown()
