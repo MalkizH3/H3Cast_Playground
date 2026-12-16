@@ -10,6 +10,10 @@ MARKS = {
     "single": ((570, 40, 733, 121), 0xF1E959B179D0F8F0),
     "scenario": ((416, 45, 502, 66), 0x9D52D894D22E3627),
     "world": ((680, 197, 745, 386), 0x13354646A24C4E3E),
+    "multiplayer": ((545, 132, 610, 181), 0x69EAAA8E96B290B0),
+    "hotseat": ((312, 119, 490, 169), 0x5CC6E25E52DADADE),
+    "rules": ((361, 227, 569, 318), 0xB5E2E5CC4DD95964),
+    "redturn": ((350, 255, 447, 333), 0x763EB6B39382BC6),
     "battle": ((0, 560, 190, 598), 0xCBCF5E4BCA494A4B),
 }
 
@@ -34,7 +38,19 @@ def signature(frame, box):
     )
 
 
+SECONDARY = {
+    "multiplayer": ((175, 55, 622, 115), 0xAA0E5A4B33635286),
+    "hotseat": ((221, 170, 276, 415), 0x72322A2A36362A36),
+    "rules": ((469, 323, 647, 384), 0x5188CAAACA688A3A),
+    "redturn": ((367, 364, 433, 397), 0x69DBB993A3A3C797),
+}
+
+
 def matches(frame, stage):
+    if stage in SECONDARY:
+        second, expected = SECONDARY[stage]
+        if (signature(frame, second) ^ expected).bit_count() > 6:
+            return False
     box, ref = MARKS[stage]
     return (signature(frame, box) ^ ref).bit_count() <= 7
 
@@ -90,14 +106,22 @@ def capture(h):
         u.ReleaseDC(h, dc)
 
 
-def drive(child, neutral, notify, cancel, *, stop_at_world=False):
+def stages_for(neutral, hotseat, assault):
+    steps = [("menu", 78), ("single", 77 if hotseat else 83)]
+    if hotseat:
+        steps.extend([("multiplayer", "local"), ("hotseat", 13)])
+    steps.append(("scenario", 66))
+    if hotseat:
+        steps.extend([("rules", 13), ("redturn", 13)])
+    steps.append(("world", 38 if neutral or assault else 39))
+    return steps
+
+
+def drive(
+    child, neutral, notify, cancel, *, stop_at_world=False, hotseat=False, assault=False
+):
     u = c.windll.user32
-    stages = [
-        ("menu", 78),
-        ("single", 83),
-        ("scenario", 66),
-        ("world", 38 if neutral else 39),
-    ]
+    stages = stages_for(neutral, hotseat, assault)
     if not stop_at_world:
         stages.append(("battle", None))
     for stage, vk in stages:
@@ -125,7 +149,11 @@ def drive(child, neutral, notify, cancel, *, stop_at_world=False):
                 continue
             notify(stage)
             frame = capture(h)
-            if not frame or not matches(frame, stage):
+            if (
+                not frame
+                or not matches(frame, stage)
+                or (stage == "world" and hotseat and matches(frame, "redturn"))
+            ):
                 consecutive = 0
                 continue
             consecutive += 1
@@ -140,6 +168,21 @@ def drive(child, neutral, notify, cancel, *, stop_at_world=False):
                 or windows(child.pid) != [h]
             ):
                 continue
+            if vk == "local":
+                # This is the fixed Hot Seat icon in the EN 800x600 dialog.
+                for msg, param in ((512, 0), (513, 1), (514, 0)):
+                    if (
+                        cancel.is_set()
+                        or child.poll() is not None
+                        or u.GetForegroundWindow() != h
+                        or windows(child.pid) != [h]
+                    ):
+                        raise ValueError("Przerwano wybieranie Hot Seat.")
+                    if not u.PostMessageW(h, msg, param, 576 + (157 << 16)):
+                        raise ValueError("Okno Hot Seat nie odpowiada.")
+                    time.sleep(0.07)
+                time.sleep(0.45)
+                break
             code = 1 + (u.MapVirtualKeyW(vk, 0) << 16)
             if not u.PostMessageW(h, 256, vk, code):
                 raise ValueError("Okno nie odpowiada.")

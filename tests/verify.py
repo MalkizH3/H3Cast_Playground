@@ -6,7 +6,7 @@ from pathlib import Path
 root = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(root))
 from bridge.projection import projection
-from bridge.arena import scenario, training
+from bridge.arena import scenario, training, practice_context
 from bridge.deployment import prepare
 from bridge.initiative import select_turn
 import gzip
@@ -23,6 +23,7 @@ n = 0
 for packet, line in zip(raw.splitlines(), proc.stdout.splitlines(), strict=True):
     q = json.loads(packet)["frame"]
     expected = projection(q)
+    q, siege, hotseat = practice_context(q)
     actors, neutral, ground = training(q)
     rawmap = gzip.decompress(scenario(q))
     assert rawmap.startswith(bytes([32, 0, 0, 0, 10])) and rawmap.endswith(bytes(128))
@@ -34,13 +35,14 @@ for packet, line in zip(raw.splitlines(), proc.stdout.splitlines(), strict=True)
         }
         assert a["army"] == stacks
 
-    targets, _ = prepare(q, (actors, neutral, ground))
-    selected = select_turn(q, targets)
+    targets, _ = prepare(q, (actors, neutral, ground), hotseat=hotseat)
+    default_targets, _ = prepare(q, training(q), skip=True, hotseat=hotseat)
+    assert targets == default_targets
+    selected = select_turn(q, targets, hotseat)
     if not q["state"]["tacticsPhase"]:
-        assert (
-            targets[selected.index].slot == q["actor"]["slot"]
-            and selected.round == q["state"]["round"]
-        )
+        assert [u for u in targets if u.side == selected.side][
+            selected.index
+        ].slot == q["actor"]["slot"] and selected.round == q["state"]["round"]
     expected_hex = {
         (s["side"] ^ q["side"], s["slot"]): s["hex"]
         for s in q["state"]["stacks"]

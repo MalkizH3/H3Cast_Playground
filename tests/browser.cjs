@@ -94,6 +94,30 @@ const { chromium } = require(process.env.PLAYWRIGHT_PATH || "playwright");
       await p.click("#back");
       assert.match(await p.innerText("#step"), /24 \/ 53/);
     }
+    if (process.env.HOTA_DATA && !process.env.HOTA_PRACTICE_TEST) {
+      await p.locator("#list button").nth(8).click();
+      await p.locator("#slider").fill("35");
+      await p.click("#take");
+      assert.match(await p.innerText("#practiceMode"), /Hot Seat/);
+      assert.equal(await p.isChecked("#useRing"), true);
+      assert.match(await p.innerText("#ringHint"), /Clancy/);
+      const posted = [];
+      await p.route("**/practice", (route) => {
+        posted.push(
+          route.request().postDataJSON().frame.heroes.attacker.artifacts[7],
+        );
+        return route.fulfill({
+          json: { state: "ready", hotseat: true, busy: false },
+        });
+      });
+      await p.click("#fight");
+      await p.uncheck("#useRing");
+      await p.click("#fight");
+      await p.waitForFunction(() => !document.querySelector("#fight").disabled);
+      assert.deepEqual(posted, [{ artifact: 95 }, null]);
+      await p.unroute("**/practice");
+      await p.click("#back");
+    }
     await p.selectOption("#match", "1");
     assert.equal(await p.locator("#list button").count(), 17);
     await p.click("#end");

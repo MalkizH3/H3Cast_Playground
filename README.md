@@ -1,26 +1,34 @@
-# H3Cast Playground 0.9.0
+# H3Cast Playground 0.9.1
 
 ## Jak zagrać
 
-1. Otwórz Start-H3Cast.pyw w Pythonie 3.11 na Windowsie. W nagłówku sprawdź wersję 0.9.0. Stary starter trzeba zamknąć. Sam plik HTML służy do oglądania powtórek.
-2. Wybierz ruch gracza po zakończeniu Taktyki. Dla pierwszej walki dobrym przykładem jest akcja 24, runda 3, Tytan na polu 171. Gdy w danej klatce rusza się przeciwnik, użyj „Następna tura gracza”.
-3. Wybierz „Zagraj za gracza”. Zostaw zaznaczone obie opcje i kliknij „Rozegraj w HotA”. Trening zaczyna się bez Taktyki dla obu bohaterów.
+1. Otwórz Start-H3Cast.pyw w Pythonie 3.11 na Windowsie. W nagłówku sprawdź wersję 0.9.1. Stary starter trzeba zamknąć. Sam plik HTML służy do oglądania powtórek.
+2. Wybierz ruch gracza po zakończeniu Taktyki. Dla pierwszej walki dobrym przykładem jest akcja 24, runda 3, Tytan na polu 171. W walce z neutralnymi użyj „Następna tura gracza”, jeśli ruch należy do przeciwnika.
+3. Wybierz „Zagraj za gracza”. Przy dwóch graczach wybierz „Rozegraj w HotA · Hot Seat” lub „Rozegraj oblężenie · Hot Seat”. W bitwie polowej bez maszyn domyślne opcje odtwarzają pozycje i pomijają Taktykę.
 4. Pozostaw aktywne osobne okno gry 800 × 600. Gdy Windows pozostawi przeglądarkę na wierzchu, użyj Alt+Tab. Daj grze chwilę na ustawienie oddziałów. Starter po ponownym odczycie podaje liczbę zgodnych pozycji i HP, rundę oraz pole oddziału gracza.
 5. „Wróć do analizy” zachowuje pozycję suwaka. Aby zakończyć trening, zamknij tylko treningowe okno gry przez Alt+F4 i potwierdź wyjście.
 
-## Co odtwarza wersja 0.9
+## Tryby treningu w 0.9.1
 
-HotA otwiera nową walkę z ocalałymi oddziałami. Starter ustawia zajęte pola obu stron i obrażenia ostatniej jednostki przy zgodnym maksymalnym HP. Przy ruchu gracza odtwarza numer rundy, informację o wykonanych ruchach i czekaniu, fazę oczekiwania oraz aktywny oddział. Dla klatki Taktyki, ruchu przeciwnika lub braku aktywnego oddziału odtwarza pozycje i HP. W tych trzech przypadkach silnik sam ustala pierwszy ruch.
+- **Hot Seat** uruchamia się automatycznie dla dwóch bohaterów lub dwóch różnych właścicieli armii. Każdy z graczy steruje swoją stroną na tym samym komputerze. Atakujący zostaje po lewej, a obrońca po prawej, niezależnie od tego, którego gracza obserwowano. W zwykłej bitwie polowej można zacząć od ruchu dowolnej strony.
+- **Gra jednoosobowa** pozostaje dla walk z neutralnymi oddziałami i demonstracji.
+- **Oblężenie** pokazuje w podglądzie stan bramy i murów dla wybranej akcji. Trening rozpoczyna nowe starcie z ocalałymi oddziałami, pełnymi HP i odbudowanymi fortyfikacjami. HotA ustala szyk, maszyny i kolejkę. Także w bitwach polowych z czynnymi maszynami wojennymi trening zaczyna się od pierwszej rundy.
+- **Korekta pierścienia** pojawia się, jeśli ten sam pierścień dający +1 HP widziano w tym samym slocie przed i po walce, w ostatnim odczycie slot jest pusty, a różnica HP pasuje do wszystkich zwykłych oddziałów co najmniej dwóch typów. Opcję można odznaczyć. Dotyczy tylko kopii przekazywanej do treningu.
+- **Podgląd** pokazuje oba pola dużego oddziału. Możesz kliknąć dowolne z nich. Grafiki pochodzą z archiwów w katalogu Data. Dla nieznanej nazwy tła program próbuje dobrać obraz według typu terenu.
 
-Generator przekazuje statystyki, umiejętności dodatkowe, wyposażone artefakty i poznane czary bohatera. HotA może przeliczyć premie. Nadal występują różnice w manie, aktywnych efektach, strzałach, kontratakach, obronie, morale, stanie losowym i dalszej kolejności ruchów. Nie kopiujemy plecaka ani doświadczenia. Obrońca w roli gracza gra jako atakujący, zachowując położenie oddziałów względem terenu. Obsługiwane są bitwy polowe z maksymalnie siedmioma zwykłymi oddziałami po każdej stronie. Garnizon odwzorowuje neutralną armię. Oblężenia, klony i przywołania są poza zakresem.
+## Co odtwarza zwykła bitwa polowa
+
+HotA otwiera nową walkę z ocalałymi oddziałami. Starter ustawia zajęte pola obu stron i obrażenia ostatniej jednostki przy zgodnym maksymalnym HP. Przy ruchu gracza odtwarza numer rundy, informację o wykonanych ruchach i czekaniu, fazę oczekiwania oraz aktywny oddział. W fazie Taktyki, przy ruchu komputera lub bez potwierdzonego oddziału silnik sam ustala pierwszy ruch.
+
+Generator przekazuje statystyki, umiejętności dodatkowe, wyposażone artefakty i poznane czary bohatera. HotA może przeliczyć premie. Nadal występują różnice w manie, aktywnych efektach, strzałach, kontratakach, obronie, morale, stanie losowym i dalszej kolejności ruchów. Nie kopiujemy plecaka ani doświadczenia. Obsługiwane są bitwy polowe z maksymalnie siedmioma zwykłymi oddziałami po każdej stronie. Garnizon odwzorowuje neutralną armię. Klony i przywołania są poza zakresem.
 
 Jeżeli komputer wykona ruch przed zatrzymaniem gry lub nie uda się rozpoznać pierwszej tury gracza, zamknij trening. Odznacz „Pomiń fazę Taktyki i ustaw turę gracza” i ponów próbę. Wtedy starter rozstawi oddziały przed rozpoczęciem właściwej walki. W razie potrzeby doda albo podniesie Taktykę w prywatnym scenariuszu, o ile nie usunie innej umiejętności. Po ustawieniu zatwierdź „Tactics Phase” i wybierz „Start Combat”. Wyłączenie obu opcji zachowuje zwykły start ze standardowym szykiem i pełnym HP.
 
 ## Oddzielny profil
 
-Starter przygotowuje prywatną kopię plików potrzebnych do treningu w local/arena08, około 535 MiB. W samodzielnym wydaniu lokalny katalog znajduje się w dist. Menu angielskiej HotA 1.8.1 działa w oknie 800 × 600. Jeśli HotA jest już otwarta, starter uruchomi treningową kopię dopiero na żądanie. Nie obsługuje okien uruchomionych poza tą sesją. Trening jest przeznaczony do gry jednoosobowej offline. Nie używaj katalogu treningowego do własnych map, zapisów ani gry online.
+Starter przygotowuje prywatną kopię plików potrzebnych do treningu w local/arena08, około 535 MiB. W samodzielnym wydaniu lokalny katalog znajduje się w dist. Menu angielskiej HotA 1.8.1 działa w oknie 800 × 600. Jeśli HotA jest już otwarta, starter uruchomi treningową kopię dopiero na żądanie. Nie obsługuje okien uruchomionych poza tą sesją. Oba tryby treningu działają lokalnie offline. Nie używaj katalogu treningowego do własnych map, zapisów ani gry online.
 
-W tle powstaje wewnętrzny scenariusz Maps/Playground.h3m. Starter sam wybiera grę jednoosobową i rozpoczyna starcie. Nie pobiera map z sieci i nie odczytuje prywatnych zapisów gry. Dane pochodzą z plików .h3cast. Sam dist/Playground.html działa jako przeglądarka powtórek z ręcznym wyborem folderu Data.
+W tle powstaje wewnętrzny scenariusz Maps/Playground.h3m. Starter sam wybiera odpowiedni tryb gry i rozpoczyna starcie. Nie pobiera map z sieci i nie odczytuje prywatnych zapisów gry. Dane pochodzą z plików .h3cast. Sam dist/Playground.html działa jako przeglądarka powtórek z ręcznym wyborem folderu Data.
 
 ## Budowanie
 

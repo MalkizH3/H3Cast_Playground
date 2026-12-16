@@ -8,6 +8,7 @@ from struct import pack
 import threading
 import subprocess
 from .window import drive
+from .battlefield import siege_of, terrain, TEMPLATES
 from .deployment import prepare
 from .initiative import select_turn
 from .combat import deploy, check_profile
@@ -106,6 +107,7 @@ def setup(source, folder):
         "Main Game Full Screen": 0,
         "Show Intro": 0,
         "Sys.AutoLobbyIn": 0,
+        "Network Default Name": '"Red"',
         "Update.CheckAtStart": 0,
         "UI.ClipCursor": 0,
         "Misc.BattleSaver": 0,
@@ -152,38 +154,57 @@ def led(hero, army, cls=0):
 def training(q=None):
     if q is None:
         return [led(0, {0: (0, 20)}), led(1, {0: (84, 30)})], False, 2
-    if (
-        q.get("version") != 2
-        or q.get("ended") is not False
-        or q["initial"].get("siege") != "none"
-    ):
-        raise ValueError("Wybierz niezakończoną bitwę polową.")
+    if q.get("version") != 2 or q.get("ended") is not False:
+        raise ValueError("Wybierz niezakończoną bitwę.")
     if (
         not isinstance(q["state"]["stacks"], list)
         or not 2 <= len(q["state"]["stacks"]) <= 42
     ):
         raise ValueError("Nieznany skład.")
     side = checked(q["side"], 0, 1)
+    siege = siege_of(q)
     actors = []
     neutral = False
-    for team in (side, 1 - side):
+    for team in (0, 1) if siege else (side, 1 - side):
         key = ("attacker", "defender")[team]
         init = q["initial"][key]
         army = {}
         for u in q["state"]["stacks"]:
             if checked(u["side"], 0, 1) != team or u["alive"] == 0:
                 continue
+            if (u.get("traits") or {}).get("siegeWeapon"):
+                continue
             slot = checked(u["slot"], 0, 6)
             creature = checked(u["creature"], 0, 230)
             if (
                 slot in army
-                or any(
-                    (u.get("traits") or {}).get(t)
-                    for t in ("siegeWeapon", "summoned", "cloned")
-                )
+                or any((u.get("traits") or {}).get(t) for t in ("summoned", "cloned"))
                 or (
                     creature > 144
-                    and creature not in (154, 169, 174, 175, 187, 196, 197)
+                    and creature
+                    not in (
+                        153,
+                        154,
+                        155,
+                        163,
+                        164,
+                        169,
+                        172,
+                        173,
+                        174,
+                        175,
+                        177,
+                        178,
+                        180,
+                        181,
+                        182,
+                        186,
+                        187,
+                        194,
+                        195,
+                        196,
+                        197,
+                    )
                 )
             ):
                 raise ValueError("Nieobsługiwany oddział specjalny.")
@@ -225,12 +246,18 @@ def training(q=None):
                 )
                 for v in h["artifacts"]
             ]
+        # Machine slots are equipment in H3M. Some spectator snapshots do
+        # not include equipment from the turn on which the battle happened.
+        for u in q["state"]["stacks"]:
+            if u["side"] == team and (u.get("traits") or {}).get("siegeWeapon"):
+                machine = {146: (13, 4), 147: (15, 6), 148: (14, 5)}.get(u["creature"])
+                if machine:
+                    pos, art = machine
+                    a["items"][pos] = (art, -1) if u["alive"] else None
         actors.append(a)
     if actors[0]["hero"] == actors[1]["hero"]:
         raise ValueError("Powtórzony bohater.")
-    ground = {"CmBkDes.pcx": 1, "CmBkSnMt.pcx": 3, "CmBkWstP.pcx": 11}.get(
-        q["initial"].get("battlefieldImage"), 2
-    )
+    ground = terrain(q["initial"])
     return actors, neutral, ground
 
 
@@ -243,15 +270,37 @@ def battle_tile(q):
     return None
 
 
+def practice_context(q):
+    if q is not None and (q.get("version") != 2 or q.get("ended") is not False):
+        raise ValueError("Nieprawidłowa lub zakończona bitwa.")
+    siege = siege_of(q)
+    hotseat = False
+    if q:
+        checked(q["side"], 0, 1)
+        left, right = (q["initial"][k] for k in ("attacker", "defender"))
+        hotseat = (
+            left.get("heroId") is not None and right.get("heroId") is not None
+        ) or (
+            left.get("owner") not in (None, "neutral", "")
+            and right.get("owner") not in (None, "neutral", "")
+            and left["owner"] != right["owner"]
+        )
+    # Both hands are local in Hot Seat. Keep the replay's left/right order.
+    return ({**q, "side": 0} if hotseat else q), siege, hotseat
+
+
 def scenario(q=None):
-    return encode(training(q), q is None, battle_tile(q))
+    q, siege, hotseat = practice_context(q)
+    return encode(training(q), q is None, battle_tile(q), siege, hotseat)
 
 
-def encode(rosters, demo, tile=None):
+def encode(rosters, demo, tile=None, siege=None, hotseat=False):
     """HotA 1.8.1 internal training encounter. Only validated numeric roster fields."""
     actors, neutral, ground = rosters
     # H3M hero and garrison templates place the visitable cell one column left of the object origin.
     tx, ty = tile if tile is not None else ((17, 17) if neutral else (18, 18))
+    if siege:
+        tx, ty = 18, 18
     dim = next(d for d in (36, 72, 108, 144, 180, 216, 252) if max(tx, ty) + 3 < d)
     cx, cy = tx + 1, ty
     remote = (dim - 5, dim - 5) if max(tx, ty) < dim - 10 else (4, 4)
@@ -295,7 +344,7 @@ def encode(rosters, demo, tile=None):
     put(1, 0)
     for n, a in enumerate(actors):
         hero, cls = a["hero"], a["cls"]
-        put(1 - n, 1, 0, 0)
+        put(1 if hotseat else 1 - n, 1, 0, 0)
         u16(1 << (cls // 2))
         put(0, 0, 0, hero, 255)
         string("")
@@ -332,7 +381,7 @@ def encode(rosters, demo, tile=None):
         u32(1)
     for j in range(dim * dim):
         put(ground, {1: 12, 11: 0}.get(ground, 49), 0, 0, 0, 0, (j * 7 % 5) & 3)
-    u32(2 + neutral)
+    u32(3 if siege else 2 + neutral)
     for a in actors:
         cls = a["cls"]
         string(f"ah{cls:02d}_e.def")
@@ -343,7 +392,16 @@ def encode(rosters, demo, tile=None):
         u32(cls)
         put(3, 0)
         zeros(16)
-    if neutral:
+    if siege:
+        string(TEMPLATES[siege.faction] + ".def")
+        put(255, 255, 255, 143, 7, 7, 0, 0, 0, 0, 0, 32)
+        u16(3327)
+        u16(3327)
+        u32(98)
+        u32(siege.faction)
+        put(1, 0)
+        zeros(16)
+    elif neutral:
         string("AVCgar10.def")
         put(255, 255, 255, 255, 255, 31, 0, 0, 0, 0, 0, 64)
         u16(3583)
@@ -352,11 +410,30 @@ def encode(rosters, demo, tile=None):
         u32(0)
         put(0, 0)
         zeros(16)
-    u32(2 + neutral)
+    u32(3 if siege else 2 + neutral)
+    if siege:
+        put(tx + 2, ty, 0)
+        u32(2)
+        zeros(5)
+        u32(3)
+        put(1, 0, int(neutral))
+        if neutral:
+            army(actors[1]["army"])
+        put(0, 1)
+        put({"fort": 8, "citadel": 24, "castle": 56}[siege.level])
+        zeros(11)
+        zeros(18)
+        put(0)
+        u32(48)
+        zeros(48)
+        u32(0)
+        put(255, 0, 0, 0)
     for n, a in enumerate(actors):
         dummy = n and neutral
         if dummy:
             put(*remote, 0)
+        elif siege:
+            put(cx, cy + 1 - n, 0)
         elif neutral:
             put(cx, cy + 1, 0)
         else:
@@ -385,7 +462,7 @@ def encode(rosters, demo, tile=None):
         zeros(16)
         put(0, 0)
         u32(1)
-    if neutral:
+    if neutral and not siege:
         put(cx, cy, 0)
         u32(2)
         zeros(5)
@@ -410,6 +487,8 @@ class Arena:
         self.busy = False
         self.lease = None
         self.placement = None
+        self.hotseat = False
+        self.siege = None
 
     def _profile(self):
         import msvcrt
@@ -460,6 +539,8 @@ class Arena:
                 "state": self.state,
                 "error": self.error,
                 "busy": self.busy,
+                "hotseat": self.hotseat,
+                "siege": self.siege,
                 "placement": self.placement if self.state == "ready" else None,
             }
 
@@ -470,13 +551,26 @@ class Arena:
             q = data["frame"]
         else:
             raise ValueError("mode")
+        q, siege, hotseat = practice_context(q)
         rosters = training(q)
         deployment = None
-        if q and data.get("deploy") is True:
+        machines = bool(
+            q
+            and any(
+                (u.get("traits") or {}).get("siegeWeapon") and u["alive"]
+                for u in q["state"]["stacks"]
+            )
+        )
+        if q and not siege and not machines and data.get("deploy") is True:
             skip = data.get("skipTactics", True) is True
-            rows, added = prepare(q, rosters, skip)
-            deployment = rows, added, skip, select_turn(q, rows) if skip else None
-        plan = encode(rosters, q is None, battle_tile(q))
+            rows, added = prepare(q, rosters, skip, hotseat)
+            deployment = (
+                rows,
+                added,
+                skip,
+                select_turn(q, rows, hotseat) if skip else None,
+            )
+        plan = encode(rosters, q is None, battle_tile(q), siege, hotseat)
         neutral = rosters[1]
         with self.lock:
             if self.busy:
@@ -496,11 +590,15 @@ class Arena:
             self.error = ""
             self.busy = True
             self.placement = None
+            self.hotseat = hotseat
+            self.siege = siege.level if siege else None
             threading.Thread(
-                target=self._run, args=(plan, neutral, deployment), daemon=True
+                target=self._run,
+                args=(plan, neutral, deployment, siege, hotseat),
+                daemon=True,
             ).start()
 
-    def _run(self, plan, neutral, deployment):
+    def _run(self, plan, neutral, deployment, siege, hotseat):
         def notify(stage):
             with self.lock:
                 self.state = stage
@@ -520,12 +618,26 @@ class Arena:
             if fresh:
                 self._open()
             drive(
-                self.child, neutral, notify, self.cancel, stop_at_world=bool(deployment)
+                self.child,
+                neutral,
+                notify,
+                self.cancel,
+                stop_at_world=bool(deployment),
+                hotseat=hotseat,
+                assault=bool(siege),
             )
             if deployment:
                 notify("deploying")
                 rows, added, skip, turn = deployment
-                result = deploy(self.child, self.folder, rows, self.cancel, skip, turn)
+                result = deploy(
+                    self.child,
+                    self.folder,
+                    rows,
+                    self.cancel,
+                    skip,
+                    turn,
+                    hotseat=hotseat,
+                )
                 with self.lock:
                     self.placement = {
                         **result,

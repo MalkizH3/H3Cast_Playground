@@ -1,9 +1,13 @@
+import { slots } from "./hota-assets.js";
+import { siegeSprites } from "./siege.js";
+import { spriteName } from "../core/units.js";
 const library = new Map(),
   pics = new Map(),
   labels = {},
   missing = new Set();
 const filename = (x) => String(x || "").toLowerCase();
 const decoder = new TextDecoder("windows-1252");
+export const baseHp = [];
 async function mount(files) {
   let ordered = [
       "h3bitmap.lod",
@@ -58,6 +62,20 @@ async function mount(files) {
   pics.clear();
   missing.clear();
   next.forEach((v, k) => library.set(k, v));
+  baseHp.length = 0;
+  try {
+    const rows = decoder
+      .decode(await bytes("crtraits.txt"))
+      .split(/\r?\n/)
+      .slice(2);
+    for (const row of rows) {
+      const fields = row.split("\t");
+      if (fields[0] && /^\d+$/.test(fields[13]))
+        baseHp.push(Number(fields[13]));
+    }
+  } catch {
+    /* Optional. No HP-based equipment suggestions without local data. */
+  }
   for (let type of ["ar", "sp", "ss"]) {
     labels[type] = [];
     try {
@@ -94,26 +112,6 @@ async function bytes(k) {
   return new Uint8Array(arr);
 }
 // Local readers for the indexed LOD and D32 layouts. Format reference: Laserlicht/homm3-explorer, src/parsers.js
-const slots = Object.entries({
-  e25ec1409248a6bc90e80bf55a6c34a6: "carmadl.def",
-  "1142f5d33d1491e7470c37f57c2d11ca": "cblwarm.def",
-  c8ed7157282ade58a7363721057f3a0a: "cfkobld.def",
-  e4ecfb8142585bd79232eff8a7002136: "cleprchn.def",
-  e787440da301fbd49831688077ee1aed: "cmammth.def",
-  "7fd80d71319ef5e29e076d2280643551": "coceanid.def",
-  "0a84bb3bdc18244dbc5e814bc8772e83": "cwmmth.def",
-  d5491775d0e5049801d6155a8dca6bc1: "cmbkwstp.pcx",
-  "3ac6d0526678b033664e4a4326ad0ec0": "obwld00.d32",
-  "65306dd5e8349011ead1e762b52c592f": "obwld01.d32",
-  "5eb25eba89da1766b039c3c924b72a77": "obwld02.d32",
-  "7e696a08fd9a85088cfa2180cb9561d6": "obwld03.d32",
-  "21e8a913238faa448ac3efb792ff3388": "obwld04.d32",
-  c4881b283c0f202a03baae36d1372ac0: "obwld05.d32",
-  "8e73cf8887dc535e7328fe9930d9d39e": "obwld06.d32",
-  f055a9be38d04639a99bc69407eb9c68: "obwld07.d32",
-  "596df3a105ba4119c9a683a62e8af500": "obwld08.d32",
-  "1e8b404ce1b1ca7dfbff8e219d742288": "obwld09.d32",
-});
 async function hotIndex(f, head, n, next) {
   const dict = new Map(slots),
     mask = head.getUint32(12, true),
@@ -142,7 +140,7 @@ async function hotIndex(f, head, n, next) {
   }
   return found;
 }
-function d32(arr) {
+function d32(arr, cropped = false) {
   let d = new DataView(arr.buffer),
     u = (o) => d.getUint32(o, true);
   let field = u(0) === 0x46323350;
@@ -165,8 +163,8 @@ function d32(arr) {
   )
     throw Error("D32 size");
   let cv = document.createElement("canvas");
-  cv.width = w;
-  cv.height = h;
+  cv.width = cropped ? cw : w;
+  cv.height = cropped ? ch : h;
   let ctx = cv.getContext("2d"),
     im = ctx.createImageData(cw, ch);
   for (let y = 0; y < ch; y++)
@@ -178,8 +176,8 @@ function d32(arr) {
       im.data[t + 2] = arr[a];
       im.data[t + 3] = arr[a + 3];
     }
-  ctx.putImageData(im, left, top);
-  return { w, h, url: cv.toDataURL() };
+  ctx.putImageData(im, cropped ? 0 : left, cropped ? 0 : top);
+  return { w: cv.width, h: cv.height, left, top, url: cv.toDataURL() };
 }
 const sequences = new Map();
 function libraryFrames(k, arr) {
@@ -222,9 +220,11 @@ function libraryFrames(k, arr) {
 function raster(k, arr, frameOff = 0) {
   if (
     k.endsWith(".d32") ||
-    new DataView(arr.buffer).getUint32(0, true) === 0x46323350
+    [0x46323350, 0x46323344].includes(
+      new DataView(arr.buffer).getUint32(0, true),
+    )
   )
-    return d32(arr);
+    return d32(arr, k.endsWith(".def"));
   let d = new DataView(arr.buffer),
     u = (o) => d.getUint32(o, true),
     w,
@@ -267,6 +267,7 @@ function raster(k, arr, frameOff = 0) {
   let ctx = cv.getContext("2d"),
     im = ctx.createImageData(w, h),
     out = im.data;
+  const overlay = !def && /^sg[a-z]{2}(?!back)/.test(k);
   let pixel = (j, id) => {
     let p = j * 4;
     if (def && id < 8) {
@@ -274,6 +275,13 @@ function raster(k, arr, frameOff = 0) {
       return;
     }
     let l = pal + 3 * id;
+    if (overlay && arr[l + 2] === 255) {
+      if (arr[l] === 0 && arr[l + 1] === 255) return;
+      if (arr[l] === 255 && [150, 100, 50, 0].includes(arr[l + 1])) {
+        out[p + 3] = 180 - arr[l + 1];
+        return;
+      }
+    }
     out[p] = arr[l];
     out[p + 1] = arr[l + 1];
     out[p + 2] = arr[l + 2];
@@ -316,6 +324,25 @@ function raster(k, arr, frameOff = 0) {
     top: def ? d.getInt32(offset - 4, true) : 0,
   };
 }
+export function fieldName(p) {
+  const name = filename(p.battlefieldImage);
+  if (library.has(name) || p.siege !== "none") return name;
+  const fallback = [
+    "drtr",
+    "des",
+    "grtr",
+    "sntr",
+    "swmp",
+    "rgh",
+    "sub",
+    "lava",
+    "boat",
+    "rgh",
+    "hlmt0",
+    "wstp",
+  ][p.battlefield];
+  return fallback ? "cmbk" + fallback + ".pcx" : name;
+}
 let loadId = 0;
 async function loadBattle(b) {
   let serial = ++loadId;
@@ -323,8 +350,14 @@ async function loadBattle(b) {
   let resources = [
     ...new Set(
       [
-        b.p.battlefieldImage,
-        ...b.frames[0].state.stacks.map((x) => x.sprite),
+        fieldName(b.p),
+        ...b.frames.flatMap(({ state }) =>
+          siegeSprites(b.p, state).map((w) => w.name),
+        ),
+        ...b.frames.flatMap(({ state }) =>
+          state.stacks.map((u) => spriteName(b, u)),
+        ),
+        ...(b.p.obstacleRecords || []).map((x) => x.sprite),
         ...b.frames.flatMap((v) =>
           (v.state.obstacleRecords || []).map((x) => x.sprite),
         ),
@@ -351,7 +384,11 @@ async function loadBattle(b) {
 
   if (serial !== loadId) return null;
   const skipped = resources.filter((k) => !pics.has(k));
-  return { skipped, total: resources.length };
+  return {
+    skipped,
+    total: resources.length,
+    fallback: fieldName(b.p) !== filename(b.p.battlefieldImage),
+  };
 }
 function label(t, id) {
   return (

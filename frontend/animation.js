@@ -1,7 +1,7 @@
 import { $ } from "./dom.js";
-import { unitName, key } from "../core/units.js";
+import { unitName, key, spriteName } from "../core/units.js";
 import { filename, pics, sequences } from "./assets.js";
-import { position } from "./geometry.js";
+import { position, centerOffset } from "./geometry.js";
 export function buildScene(b, prev, next) {
   const pos = (h) => position(b, h),
     nameOf = (s) => unitName(b, s);
@@ -16,9 +16,7 @@ export function buildScene(b, prev, next) {
     if (!s || !s.alive) continue;
     let unit = units.get(k);
     if (!unit) {
-      let file = filename(
-        b.frames[0].state.stacks.find((v) => v.creature === s.creature)?.sprite,
-      );
+      let file = filename(spriteName(b, s));
       let [x, y] = pos(s.hex),
         base = pics.get(file);
       unit = {
@@ -38,15 +36,18 @@ export function buildScene(b, prev, next) {
   function paint(u, x, y, group = 2, phase = 0, flip = u.flip) {
     u.x = x;
     u.y = y;
-    u.badge?.setAttribute("transform", "translate(" + x + " " + y + ")");
+    let shift = centerOffset(u.s);
+    u.badge?.setAttribute(
+      "transform",
+      "translate(" + (x + shift) + " " + y + ")",
+    );
     if (!u.img || !u.base) return;
     let m = u.base,
       q =
         (group === 2
           ? null
           : sequences.get(u.file)?.(group, phase, group === 0)) || m;
-    let shift = u.s.traits?.doubleWide ? (u.s.side ? 22 : -22) : 0,
-      scale = Math.min(1, 109 / m.h, (shift ? 90 : 76) / m.w);
+    let scale = Math.min(1, 109 / m.h, (shift ? 90 : 76) / m.w);
     let tx = (q.left - m.left - m.w / 2) * scale,
       ty = (q.top - m.top - m.h) * scale;
     let im = u.img;
@@ -87,7 +88,7 @@ export function buildScene(b, prev, next) {
     let path = [
       mover.s.hex,
       ...(walk?.path || a.path || []),
-      walk?.hex ?? a.from ?? after.hex,
+      after.hex ?? walk?.hex ?? a.from,
     ].filter(
       (h, j, v) =>
         Number.isInteger(h) && h >= 0 && h < 187 && (!j || h !== v[j - 1]),
@@ -143,7 +144,11 @@ export function buildScene(b, prev, next) {
       nums = [],
       started = false;
     add(shot ? 855 : 690, (t) => {
-      let dx = target.x - attacker.x,
+      let dx =
+          target.x +
+          centerOffset(target.s) -
+          attacker.x -
+          centerOffset(attacker.s),
         dy = target.y - attacker.y,
         flip = dx ? dx < 0 : attacker.flip,
         dir = dy < -16 ? -1 : dy > 16 ? 1 : 0;
@@ -169,7 +174,7 @@ export function buildScene(b, prev, next) {
           });
         nums = victims.map(({ u, h }) => {
           let el = effect("text", {
-            x: u.x,
+            x: u.x + centerOffset(u.s),
             "font-size": 18,
             stroke: "#391414",
             "stroke-width": 4,
@@ -191,7 +196,7 @@ export function buildScene(b, prev, next) {
       if (orb) {
         let f = Math.max(0, Math.min(1, (t - 0.3) / 0.32));
         orb.setAttribute("opacity", f > 0 && f < 1 ? 1 : 0);
-        orb.setAttribute("cx", attacker.x + dx * f);
+        orb.setAttribute("cx", attacker.x + centerOffset(attacker.s) + dx * f);
         orb.setAttribute(
           "cy",
           attacker.y - 25 + dy * f - 12 * Math.sin(Math.PI * f),

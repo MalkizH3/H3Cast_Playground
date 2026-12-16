@@ -31,7 +31,12 @@ async function prepare() {
     (total - skipped.length) +
     " / " +
     total +
-    (skipped.length ? " · brakujące: " + skipped.join(", ") : " · komplet");
+    (skipped.length
+      ? " · brakujące: " + skipped.join(", ")
+      : result.fallback
+        ? ""
+        : " · komplet") +
+    (result.fallback ? " · tło zastępcze według terenu" : "");
   $("status").title = $("status").textContent;
   draw();
 }
@@ -50,6 +55,7 @@ function game(n) {
         " · " +
         (frames.length - 1) +
         " akcji " +
+        (p.siege && p.siege !== "none" ? "· Oblężenie " : "") +
         (!result ? "· niepełna" : "") +
         "</small>" +
         esc(p.attacker.hero?.name || "Armia") +
@@ -80,7 +86,7 @@ function go(n, auto = false) {
   draw();
 }
 $("map").onclick = (e) => {
-  let g = e.target.closest("g");
+  let g = e.target.closest("g[data-key]");
   if (g) {
     stop();
     chosen = g.dataset.key;

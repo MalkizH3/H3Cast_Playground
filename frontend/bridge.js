@@ -2,7 +2,8 @@ import { local, post, displayGame } from "./installation.js";
 import { $, esc } from "./dom.js";
 import { key, sides, unitName } from "../core/units.js";
 import { freezeTurn, eligible } from "../core/turn.js";
-import { openPractice, closePractice } from "./practice.js";
+import { footprint } from "./geometry.js";
+import { openPractice, closePractice, isHotSeat } from "./practice.js";
 import { auditTurn } from "../core/audit.js";
 export function connect(current, stop) {
   let ticket = null,
@@ -30,6 +31,7 @@ export function connect(current, stop) {
   $("take").onclick = async () => {
     stop();
     const q = freezeTurn(current().battle, current().index),
+      hotseat = isHotSeat(q.initial),
       rid = ++requestId;
     $("takeTitle").textContent =
       (q.index === 0 ? "Początek walki" : "Po akcji " + q.index) +
@@ -40,7 +42,13 @@ export function connect(current, stop) {
     $("aim").textContent = q.ended
       ? "Walka zakończona. Cofnij się do wcześniejszej akcji."
       : q.actor
-        ? (q.actor.side === q.side ? "Ruch gracza" : "Ruch przeciwnika") +
+        ? (hotseat
+            ? q.actor.side
+              ? "Ruch obrońcy"
+              : "Ruch atakującego"
+            : q.actor.side === q.side
+              ? "Ruch gracza"
+              : "Ruch przeciwnika") +
           " · " +
           unitName(current().battle, q.actor) +
           " · pole " +
@@ -55,7 +63,13 @@ export function connect(current, stop) {
       .map(
         (k, j) =>
           "<div><h3>" +
-          (j === q.side ? "Ty · " : "") +
+          (hotseat
+            ? j
+              ? "Obrona · "
+              : "Atak · "
+            : j === q.side
+              ? "Ty · "
+              : "") +
           esc(q.initial[k].hero?.name || (j ? "Obrona" : "Atak")) +
           "</h3>" +
           q.state.stacks
@@ -67,8 +81,9 @@ export function connect(current, stop) {
                 esc(unitName(current().battle, u)) +
                 " <b>× " +
                 esc(u.alive) +
-                "</b><br><small>Pole " +
-                esc(u.hex) +
+                "</b><br><small>" +
+                (footprint(u).length === 2 ? "Pola " : "Pole ") +
+                esc(footprint(u).join(" + ")) +
                 " · HP " +
                 esc(u.maxHp - u.healthLost) +
                 " / " +
@@ -91,13 +106,18 @@ export function connect(current, stop) {
         return row;
       }),
     );
-    openPractice(q);
+    openPractice(q, current().battle.ringCandidates);
     $("training").showModal();
     $("training").scrollTop = 0;
     let report = $("report");
+    if (q.initial.siege !== "none") {
+      report.textContent =
+        "Trening oblężenia korzysta z osobnego scenariusza HotA. Diagnostyka pozycji dotyczy bitew polowych.";
+      return;
+    }
     if (!eligible(q)) {
       report.textContent =
-        "Wybierz moment przed ruchem gracza. Użyj przycisku „Następna tura gracza” lub cofnij analizę.";
+        "Diagnostyka odbiornika wymaga momentu przed ruchem obserwowanego gracza.";
       return;
     }
     if (!local) {

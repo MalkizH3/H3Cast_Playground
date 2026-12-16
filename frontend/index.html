@@ -6,14 +6,14 @@
   /><meta
     http-equiv="Content-Security-Policy"
     content="default-src 'none'; img-src data:; connect-src 'self'; script-src 'unsafe-inline';style-src 'unsafe-inline'"
-  /><title>H3Cast Playground 0.9.0</title>
+  /><title>H3Cast Playground 0.9.1</title>
   <style>
     /*STYLE*/
   </style>
   <header>
     <h1>
       <span class="gold">⬡</span> H3Cast <em>Playground</em>
-      <small>0.9.0</small>
+      <small>0.9.1</small>
     </h1>
     <select id="match" aria-label="Mecz"></select
     ><button id="openFile">＋ Otwórz .h3cast</button
@@ -43,6 +43,7 @@
     <article>
       <section id="heroes"></section>
       <svg id="map" viewBox="0 0 800 560"></svg>
+      <div id="fortification" hidden></div>
       <div id="log"></div>
       <nav>
         <input
@@ -91,7 +92,7 @@
   <footer>
     <span class="a">⬢ Atakujący</span><span class="d">⬢ Obrońca</span
     ><span class="gold">◇ Wybrany</span> ▧ Przeszkoda · † Polegli · ↔ Akcja ·
-    Spacja odtwarza · 0.9.0 / analiza powtórki
+    Spacja odtwarza · 0.9.1 / analiza powtórki
   </footer>
 
   <dialog id="training">
@@ -100,6 +101,7 @@
     <p id="aim"></p>
     <div id="practice">
       <h3>Trening w HotA</h3>
+      <p id="practiceMode"></p>
       <label id="deployment"
         ><input type="checkbox" id="deploy" checked /> Odtwórz pozycje i HP obu
         armii</label
@@ -109,7 +111,10 @@
         ustaw turę gracza</label
       >
       <p id="deploymentHint"></p>
-      <p>
+      <label id="ringOption" hidden
+        ><input type="checkbox" id="useRing" /> <span id="ringHint"></span
+      ></label>
+      <p id="fieldHint">
         HotA przelicza manę i dalszą kolejkę. Aktywne czary z powtórki nie
         przechodzą. Obrażenia przenosimy przy zgodnym maksymalnym HP.
       </p>

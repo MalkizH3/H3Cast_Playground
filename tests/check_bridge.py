@@ -11,10 +11,88 @@ from bridge.projection import projection
 
 
 from bridge.arena import scenario, training, Arena
-from bridge.window import matches
+from bridge.window import matches, stages_for
+from bridge.arena import practice_context
+from bridge.battlefield import terrain
 
 
 class PracticeTests(unittest.TestCase):
+    def encounter(self):
+        stats = dict(attack=2, defence=3, spellPower=2, knowledge=1)
+        return dict(
+            version=2,
+            side=1,
+            ended=False,
+            initial=dict(
+                siege="none",
+                battlefield=7,
+                battlefieldImage="CmBkLvSt.pcx",
+                attacker=dict(heroId=0, heroSprite="CH00.def", owner="blue"),
+                defender=dict(heroId=1, heroSprite="CH01.def", owner="red"),
+            ),
+            state=dict(
+                sides={
+                    k: dict(hero=dict(primarySkills=stats))
+                    for k in ("attacker", "defender")
+                },
+                stacks=[dict(side=j, creature=2 + j, slot=0, alive=50) for j in (0, 1)],
+            ),
+        )
+
+    def test_hotseat_keeps_roles_and_neutral_stays_single(self):
+        q = self.encounter()
+        current, siege, local = practice_context(q)
+        self.assertTrue(local)
+        self.assertIsNone(siege)
+        self.assertEqual((current["side"], q["side"]), (0, 1))
+        self.assertEqual(training(current)[0][0]["army"], {0: (2, 50)})
+        self.assertIn(("multiplayer", "local"), stages_for(False, True, False))
+        self.assertEqual(stages_for(False, True, False)[-1], ("world", 39))
+        q["initial"]["defender"]["heroId"] = None
+        self.assertTrue(practice_context(q)[2])
+        q["initial"]["defender"]["owner"] = None
+        q["side"] = 0
+        self.assertFalse(practice_context(q)[2])
+        self.assertTrue(training(q)[1])
+        self.assertEqual(
+            stages_for(True, False, False),
+            [("menu", 78), ("single", 83), ("scenario", 66), ("world", 38)],
+        )
+        self.assertFalse(practice_context(None)[2])
+
+    def test_assault_and_war_machines(self):
+        import gzip
+
+        q = self.encounter()
+        q["state"]["stacks"].append(
+            dict(side=0, slot=7, creature=146, alive=1, traits=dict(siegeWeapon=True))
+        )
+        q["initial"].update(battlefieldImage="SGCVBACK.PCX", townId=5)
+        for level, mask in (("fort", 8), ("citadel", 24), ("castle", 56)):
+            q["initial"]["siege"] = level
+            current, siege, local = practice_context(q)
+            self.assertTrue(local)
+            self.assertEqual(siege.faction, 9)
+            hero = training(current)[0][0]
+            self.assertEqual(hero["items"][13], (4, -1))
+            self.assertEqual(hero["army"], {0: (2, 50)})
+            encounter = gzip.decompress(scenario(q))
+            self.assertIn(b"AVCcovf0.def", encounter)
+            self.assertIn(
+                bytes([3, 0, 0, 0, 1, 0, 0, 0, 1, mask]) + bytes(11), encounter
+            )
+            self.assertEqual(stages_for(False, local, True)[-1], ("world", 38))
+        q["initial"]["battlefieldImage"] = "SGXXBACK.PCX"
+        with self.assertRaises(ValueError):
+            scenario(q)
+
+    def test_terrain_by_number_and_image(self):
+        self.assertEqual(
+            terrain(dict(battlefield=4, battlefieldImage="sgcvback.pcx")), 4
+        )
+        self.assertEqual(terrain(dict(battlefieldImage="CmBkLvSt.pcx")), 7)
+        self.assertEqual(terrain(dict(battlefieldImage="CmBkWstP.pcx")), 11)
+
     def test_fixed_armies(self):
         import gzip, struct
 
@@ -38,7 +116,17 @@ class PracticeTests(unittest.TestCase):
             )
 
     def test_rejects_empty_scene(self):
-        for screen in ("menu", "single", "scenario", "world", "battle"):
+        for screen in (
+            "menu",
+            "single",
+            "multiplayer",
+            "hotseat",
+            "rules",
+            "redturn",
+            "scenario",
+            "world",
+            "battle",
+        ):
             self.assertFalse(matches(bytes(800 * 600 * 4), screen))
 
     def test_no_arbitrary_actions(self):

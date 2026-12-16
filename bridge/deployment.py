@@ -69,7 +69,7 @@ def targets(q):
     return tuple(sorted(rows, key=lambda t: (t.side, t.slot)))
 
 
-def prepare(q, rosters, skip=False):
+def prepare(q, rosters, skip=False, hotseat=False):
     """Provide an idle deployment phase even for a hero without Tactics."""
     rows = targets(q)
     left, right = rosters[0]
@@ -79,6 +79,9 @@ def prepare(q, rosters, skip=False):
         return rows, False
     level = dict(left["skills"]).get(TACTICS, 0)
     other = dict(right["skills"]).get(TACTICS, 0)
+    # In Hot Seat a defending human can also hold the tactics dialog open.
+    if hotseat and other > level:
+        return rows, False
     added = level <= other
     if added:
         if other >= 3 or (not level and len(left["skills"]) >= 8):
@@ -95,11 +98,12 @@ def integer(data, k):
     return unpack_from("<i", data, k)[0]
 
 
-def waiting(data, skip=False, round_index=0):
+def waiting(data, skip=False, round_index=0, hotseat=False):
     initial = (
         len(data) == SIZE
         and integer(data, 0) == 0x63D3E8
-        and data[0x54A4:0x54A8] == bytes([1, 0, 1, 0])
+        and data[0x54A4:0x54A8]
+        == (bytes([1, 1, 1, 1]) if hotseat else bytes([1, 0, 1, 0]))
         and integer(data, 0x13D6C) == round_index
         and integer(data, 0x132C4) == 0
         and integer(data, 0x3C) == 0
@@ -109,17 +113,25 @@ def waiting(data, skip=False, round_index=0):
     if not initial:
         return False
     if not skip:
+        advantage = integer(data, 0x13D70)
+        defending = (
+            hotseat
+            and -3 <= advantage <= -1
+            and integer(data, 0x132B8) == integer(data, 0x132C0) == 1
+        )
         return (
             data[0x13D68] == 1
-            and 1 <= integer(data, 0x13D70) <= 3
+            and (1 <= advantage <= 3 or defending)
             and integer(data, 0x132C8) == 0
         )
+    side = integer(data, 0x132B8)
     # Without the modal, only accept the first idle, human-controlled stack.
     return (
         data[0x13D68] == 0
         and integer(data, 0x13D70) == 0
-        and integer(data, 0x132B8) == integer(data, 0x132C0) == 0
-        and 0 <= integer(data, 0x132BC) < integer(data, 0x54BC) <= 7
+        and side in ((0, 1) if hotseat else (0,))
+        and integer(data, 0x132C0) == side
+        and 0 <= integer(data, 0x132BC) < integer(data, 0x54BC + 4 * side) <= 7
         and integer(data, 0x132C8) != 0
         and not any(data[0x54B4:0x54BC])
         and not any(data[0x107:0x1C2])
@@ -130,9 +142,9 @@ def occupant(h):
     return SQUARES + h * 0x70 + 0x18
 
 
-def changes(data, rows, skip=False, confirm=False, round_index=0):
+def changes(data, rows, skip=False, confirm=False, round_index=0, hotseat=False):
     """Plan stack positions, corresponding occupancy triples and compatible injuries."""
-    if not waiting(data, skip, round_index):
+    if not waiting(data, skip, round_index, hotseat):
         raise ValueError(
             "Minął etap ustawienia. Uruchom trening ponownie i zaczekaj na potwierdzenie."
         )

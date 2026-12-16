@@ -181,6 +181,34 @@ class DeploymentTests(unittest.TestCase):
         self.store(d.occupant(137), bytes([0, 1, 255]))
         return q, rows, base
 
+    def test_hotseat_can_select_defending_stack_only_in_two_human_game(self):
+        q, rows, base = self.active_fixture()
+        q["actor"] = q["state"]["stacks"][1]
+        turn = select_turn(q, rows, hotseat=True)
+        self.assertEqual((turn.side, turn.index), (1, 0))
+        with self.assertRaises(ValueError):
+            plan(self.b, rows, True, turn, base, hotseat=True)
+        self.b[0x54A4:0x54A8] = bytes([1] * 4)
+        with self.assertRaises(ValueError):
+            plan(self.b, rows, True, turn, base)
+        apply_plan(
+            rows, self.read, self.store, lambda: None, True, turn, base, hotseat=True
+        )
+        self.assertEqual(d.integer(self.b, 0x132B8), 1)
+        self.assertEqual(d.integer(self.b, 0x132C0), 1)
+        self.assertEqual(d.integer(self.b, 0x132C8), base + d.STACKS + 21 * 0x548)
+        self.assertEqual(plan(self.b, rows, True, turn, base, True, hotseat=True), [])
+
+    def test_only_hotseat_accepts_defenders_tactics(self):
+        pack_into("<i", self.b, 0x13D70, -3)
+        for offset in (0x132B8, 0x132C0):
+            pack_into("<i", self.b, offset, 1)
+        self.assertFalse(d.waiting(self.b))
+        self.b[0x54A4:0x54A8] = bytes([1] * 4)
+        self.assertTrue(d.waiting(self.b, hotseat=True))
+        pack_into("<i", self.b, 0x132C0, 0)
+        self.assertFalse(d.waiting(self.b, hotseat=True))
+
     def test_selects_second_stack_and_round(self):
         q, rows, base = self.active_fixture()
         turn = select_turn(q, rows)

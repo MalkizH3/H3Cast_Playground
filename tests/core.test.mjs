@@ -74,3 +74,107 @@ test("odczyt zerowy różni się od braku danych", () => {
   const unknown = auditTurn(q);
   assert.ok(unknown.slice(0, 4).every((r) => !r.known));
 });
+
+import { footprint, centerOffset } from "../frontend/geometry.js";
+import { siegeSprites, siegeStatus } from "../frontend/siege.js";
+import { spriteName } from "../core/units.js";
+test("obie połowy dużego oddziału pozostają na miejscu po obrocie", () => {
+  for (const side of [0, 1])
+    for (const facing of ["left", "right"]) {
+      const u = { side, hex: 90, traits: { doubleWide: true }, facing };
+      assert.deepEqual(footprint(u), [90, side ? 89 : 91]);
+      assert.equal(centerOffset(u), side ? -22 : 22);
+    }
+  assert.deepEqual(
+    footprint({ side: 1, hex: 18, traits: { doubleWide: true } }),
+    [18],
+  );
+  assert.deepEqual(
+    footprint({ side: 0, hex: 15, traits: { doubleWide: true } }),
+    [15],
+  );
+  assert.deepEqual(footprint({ side: 1, hex: 90 }), [90]);
+  assert.deepEqual(footprint(null), []);
+});
+test("grafika jednostki z początku walki po aktualizacji rundy", () => {
+  const b = sample();
+  b.p.attacker.stacks = [{ creature: 99, sprite: "Test.def" }];
+  assert.equal(spriteName(b, { side: 0, creature: 99 }), "Test.def");
+});
+test("oblężenie Przystani, zniszczenie muru i otwarcie bramy", () => {
+  const p = {
+    siege: "fort",
+    townId: 5,
+    battlefieldImage: "SGCVBACK.PCX",
+    gate: "closed",
+    walls: [{ piece: 6, hitPoints: 2 }],
+  };
+  const piece = (s, i) => siegeSprites(p, s).find((w) => w.piece === i)?.name;
+  assert.equal(piece({}, 6), "sgcvwa61.pcx");
+  assert.equal(
+    piece({ walls: [{ piece: 6, hitPoints: 1 }] }, 6),
+    "sgcvwa62.pcx",
+  );
+  const after = { walls: [{ piece: 6, hitPoints: 0 }] };
+  assert.equal(piece(after, 6), "sgcvwa63.pcx");
+  assert.match(siegeStatus(p, after), /0 \/ 2 \/ 2 \/ 2/);
+  assert.equal(piece({}, 2), undefined);
+  p.siege = "castle";
+  assert.equal(piece({}, 2), "sgcvmoat.pcx");
+  assert.equal(piece({}, 0), "sgcvdrw1.pcx");
+  assert.equal(piece({ gate: "open" }, 0), "sgcvdrw3.pcx");
+  assert.equal(piece({ gate: "open" }, 1), undefined);
+  assert.deepEqual(siegeSprites({ ...p, siege: "none" }, {}), []);
+});
+
+import {
+  ringHistory,
+  ringCorrections,
+  trainingFrame,
+} from "../core/equipment.js";
+test("pierścień wymaga dwóch odczytów i zgodnego bonusu HP, kopia treningowa zachowuje oryginał", () => {
+  const items = Array(19).fill(null);
+  items[9] = { artifact: 96 };
+  const battle = {
+    source: "player:blue",
+    p: {
+      attacker: {
+        heroId: 22,
+        stacks: [
+          { creature: 0, alive: 4, maxHp: 13 },
+          { creature: 1, alive: 1, maxHp: 23 },
+        ],
+      },
+      defender: {},
+    },
+    heroes: { attacker: { artifacts: items } },
+  };
+  const h = ringHistory(),
+    visible = [...items];
+  visible[7] = { artifact: 95 };
+  const observe = (source) =>
+    h.update(source, "hero.appeared", { hero: { id: 22, artifacts: visible } });
+  observe(battle.source);
+  h.begin(battle);
+  battle.result = {};
+  observe("player:red");
+  assert.equal(battle.ringCandidates, undefined);
+  observe(battle.source);
+  const q = { heroes: battle.heroes, initial: battle.p };
+  assert.deepEqual(ringCorrections(q, battle.ringCandidates, [10, 21]), []);
+  const changes = ringCorrections(q, battle.ringCandidates, [10, 20]);
+  assert.deepEqual(changes, [{ side: "attacker", slot: 7, artifact: 95 }]);
+  assert.equal(
+    trainingFrame(q, changes).heroes.attacker.artifacts[7].artifact,
+    95,
+  );
+  assert.equal(items[7], null);
+  const noPrior = ringHistory();
+  delete battle.ringCandidates;
+  noPrior.begin(battle);
+  for (let i = 0; i < 2; i++)
+    noPrior.update(battle.source, "hero.appeared", {
+      hero: { id: 22, artifacts: visible },
+    });
+  assert.equal(battle.ringCandidates, undefined);
+});

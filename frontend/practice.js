@@ -1,3 +1,6 @@
+import { ringCorrections, trainingFrame } from "../core/equipment.js";
+import { baseHp, label } from "./assets.js";
+import { siegeType } from "./siege.js";
 import { $ } from "./dom.js";
 import { local, post } from "./installation.js";
 
@@ -6,7 +9,11 @@ const messages = {
   menu: "Czekam na menu HotA…",
   focus:
     "Przełącz się na treningową HotA (800 × 600) przez Alt+Tab, aby kontynuować.",
-  single: "Wybieram grę jednoosobową…",
+  single: "Wybieram tryb gry…",
+  multiplayer: "Otwieram menu gry wieloosobowej…",
+  hotseat: "Wybieram lokalny Hot Seat…",
+  rules: "Potwierdzam zasady rozgrywki…",
+  redturn: "Rozpoczynam turę atakującego…",
   scenario: "Sprawdzam scenariusz Playground…",
   world: "Rozpoczynam starcie…",
   battle: "Czekam na ekran walki…",
@@ -22,17 +29,57 @@ export function closePractice() {
   if (running) post("practice-cancel").catch(() => {});
   running = false;
 }
-export function openPractice(q) {
+export function isHotSeat(initial) {
+  const [a, d] = [initial.attacker, initial.defender];
+  return (
+    [a, d].every((s) => s.heroId != null) ||
+    ([a, d].every((s) => s.owner && s.owner !== "neutral") &&
+      a.owner !== d.owner)
+  );
+}
+export function openPractice(q, candidates) {
+  const corrections = ringCorrections(q, candidates, baseHp);
+  $("ringOption").hidden = !corrections.length;
+  $("useRing").checked = corrections.length > 0;
+  $("ringHint").textContent =
+    corrections
+      .map(
+        ({ side, artifact }) =>
+          (q.initial[side].hero?.name ||
+            (side === "attacker" ? "Atakujący" : "Obrońca")) +
+          " · Dodaj w treningu " +
+          label("ar", artifact) +
+          " (+1 HP).",
+      )
+      .join(" ") +
+    " Przypuszczalny ekwipunek na podstawie HP i odczytów sprzed walki i po niej.";
   const tile = q.initial.practiceTile;
-  $("terrainHint").textContent = tile
-    ? "Pole walki z powtórki (" + tile.x + ", " + tile.y + ")."
-    : "Brak jednoznacznego pola celu · teren zastępczy.";
+  const siege = siegeType(q.initial);
+  const hotseat = isHotSeat(q.initial);
+  const machines = q.state.stacks.some(
+    (u) => u.alive > 0 && u.traits?.siegeWeapon,
+  );
+  const fresh = !!siege || machines;
+  $("fight").textContent =
+    (siege ? "Rozegraj oblężenie" : "Rozegraj w HotA") +
+    (hotseat ? " · Hot Seat" : "");
+  $("deployment").hidden = $("fieldHint").hidden = fresh;
+  $("practiceMode").textContent = hotseat
+    ? "Lokalny Hot Seat · obie strony sterowane na tym komputerze. Atakujący po lewej, obrońca po prawej."
+    : "Trening jednoosobowy";
+  $("terrainHint").textContent = siege
+    ? siege.label
+    : tile
+      ? "Pole walki z powtórki (" + tile.x + ", " + tile.y + ")."
+      : "Brak jednoznacznego pola celu · teren zastępczy.";
   const id = ++generation;
   const available =
     !q.ended &&
-    q.initial.siege === "none" &&
+    (q.initial.siege === "none" || siege) &&
     [0, 1].every((s) =>
-      q.state.stacks.some((u) => u.side === s && u.alive > 0),
+      q.state.stacks.some(
+        (u) => u.side === s && u.alive > 0 && !u.traits?.siegeWeapon,
+      ),
     );
   const status = $("practiceState");
   const deploy = $("deploy");
@@ -41,11 +88,27 @@ export function openPractice(q) {
     q.heroes?.[["attacker", "defender"][s]]?.secondarySkills?.find(
       (v) => v.skill === 19,
     )?.level ?? 0;
-  const training = level(q.side) <= level(1 - q.side);
+  const first = hotseat ? 0 : q.side;
+  const training = hotseat
+    ? level(0) === level(1)
+    : level(first) <= level(1 - first);
   const describe = () => {
-    $("skipOption").hidden = !deploy.checked;
+    $("skipOption").hidden = fresh || !deploy.checked;
+    if (siege) {
+      $("deploymentHint").textContent =
+        "Nowe oblężenie z liczebnością ocalałych oddziałów z wybranej akcji. HotA zacznie od pierwszej rundy z pełnym zdrowiem i całymi murami. Sama ustawi oddziały, bramę, manę i maszyny. Aktywne czary nie przechodzą.";
+      return;
+    }
+    if (machines) {
+      $("deploymentHint").textContent =
+        "Maszyny wojenne obsłuży HotA. Walka zacznie się w szyku startowym od pierwszej rundy z ocalałymi oddziałami i pełnym HP. Gra ustali manę i kolejność ruchu. Aktywne czary nie przechodzą.";
+      return;
+    }
     if (deploy.checked && skip.checked) {
-      const resume = q.actor?.side === q.side && !q.state.tacticsPhase;
+      const resume =
+        q.actor &&
+        (hotseat || q.actor.side === q.side) &&
+        !q.state.tacticsPhase;
       $("deploymentHint").textContent =
         "Trening bez Taktyki dla obu stron. " +
         (resume
@@ -55,7 +118,9 @@ export function openPractice(q) {
             (q.state.round + 1) +
             "."
           : "Przeniesiemy pozycje i HP. Aby odtworzyć aktywny oddział, wybierz moment ruchu gracza po Taktyce.") +
-        " Jeśli komputer ruszy pierwszy, przerwiemy ustawianie.";
+        (hotseat
+          ? ""
+          : " Jeśli komputer ruszy pierwszy, przerwiemy ustawianie.");
       return;
     }
     $("deploymentHint").textContent = deploy.checked
@@ -69,7 +134,10 @@ export function openPractice(q) {
   deploy.onchange = skip.onchange = describe;
   describe();
   const buttons = (busy) => {
-    skip.disabled = deploy.disabled = !local || busy || !available;
+    $("useRing").disabled =
+      skip.disabled =
+      deploy.disabled =
+        !local || busy || !available;
     $("fight").disabled = !local || busy || !available;
     $("demo").disabled = !local || busy;
     $("back").textContent = busy ? "Przerwij uruchamianie" : "Wróć do analizy";
@@ -78,10 +146,8 @@ export function openPractice(q) {
   status.textContent = !local
     ? "Otwórz Start-H3Cast.pyw, aby zagrać w HotA."
     : !available
-      ? "Wybierz wcześniejszą klatkę bitwy polowej z dwiema armiami."
-      : q.side === 1
-        ? "Poprowadzisz obrońcę z powtórki jako stronę atakującą."
-        : "";
+      ? "Wybierz wcześniejszą akcję z dwiema armiami na obsługiwanym polu."
+      : "";
   async function start(mode) {
     if (running || generation !== id) return;
     running = true;
@@ -94,8 +160,8 @@ export function openPractice(q) {
           ? { mode }
           : {
               mode,
-              frame: q,
-              deploy: deploy.checked,
+              frame: trainingFrame(q, $("useRing").checked ? corrections : []),
+              deploy: !fresh && deploy.checked,
               skipTactics: skip.checked,
             },
       );
@@ -105,7 +171,12 @@ export function openPractice(q) {
           messages[result.state] ||
           "Okno treningowe zamknięte.";
         if (!result.busy) {
-          if (result.state === "ready" && result.placement) {
+          if (result.state === "ready" && result.siege) {
+            status.textContent =
+              "Otwarto oblężenie w HotA" +
+              (result.hotseat ? " · Hot Seat" : "") +
+              ". Po treningu zamknij okno gry.";
+          } else if (result.state === "ready" && result.placement) {
             const p = result.placement;
             status.textContent =
               "Walka otwarta w HotA. Potwierdzono pozycje " +
@@ -134,11 +205,14 @@ export function openPractice(q) {
           } else if (
             result.state === "ready" &&
             mode === "replay" &&
+            !fresh &&
             deploy.checked
           ) {
             status.textContent =
-              "Walka otwarta bez potwierdzenia pozycji. Uruchom ponownie starter 0.9.";
+              "Walka otwarta bez potwierdzenia pozycji. Uruchom ponownie starter 0.9.1.";
           }
+          if (result.state === "ready" && result.hotseat && !result.siege)
+            status.textContent = "Hot Seat · " + status.textContent;
           break;
         }
         await new Promise((resolve) => setTimeout(resolve, 450));
@@ -149,8 +223,10 @@ export function openPractice(q) {
       if (id === generation)
         status.textContent =
           e.message === "422"
-            ? "Nie można odtworzyć tej klatki. Spróbuj wyłączyć rozmieszczanie lub wybierz inną akcję."
-            : "Nie można połączyć się ze starterem 0.9. Uruchom go ponownie.";
+            ? fresh
+              ? "Nie można uruchomić treningu z tym składem. Wybierz inną akcję."
+              : "Nie można odtworzyć tej klatki. Spróbuj wyłączyć rozmieszczanie lub wybierz inną akcję."
+            : "Nie można połączyć się ze starterem 0.9.1. Uruchom go ponownie.";
     } finally {
       if (id === generation) {
         running = false;

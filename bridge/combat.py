@@ -31,19 +31,21 @@ def check_profile(folder):
                 )
 
 
-def plan(data, rows, skip, turn, base, confirm=False):
+def plan(data, rows, skip, turn, base, confirm=False, hotseat=False):
     expected_round = turn.round if turn and confirm else 0
-    patches = changes(data, rows, skip, confirm, expected_round)
+    patches = changes(data, rows, skip, confirm, expected_round, hotseat)
     if skip:
         patches += turn_changes(data, rows, turn, base, confirm)
     return patches
 
 
-def apply_plan(rows, read, store, guard, skip=False, turn=None, base=None):
+def apply_plan(
+    rows, read, store, guard, skip=False, turn=None, base=None, hotseat=False
+):
     before = read()
-    operations = plan(before, rows, skip, turn, base)
+    operations = plan(before, rows, skip, turn, base, hotseat=hotseat)
     guard()
-    if plan(read(), rows, skip, turn, base) != operations:
+    if plan(read(), rows, skip, turn, base, hotseat=hotseat) != operations:
         raise ValueError("Stan walki zmienił się przed ustawieniem oddziałów.")
     guard()
     undo = []
@@ -51,7 +53,7 @@ def apply_plan(rows, read, store, guard, skip=False, turn=None, base=None):
         for index, value in operations:
             undo.append((index, before[index : index + len(value)]))
             store(index, value)
-        if plan(read(), rows, skip, turn, base, True):
+        if plan(read(), rows, skip, turn, base, True, hotseat):
             raise ValueError("HotA nie potwierdziła ustawienia.")
     except Exception as exc:
         # Never roll a stale position into a turn which has already started.
@@ -59,13 +61,13 @@ def apply_plan(rows, read, store, guard, skip=False, turn=None, base=None):
             try:
                 current = read()
                 if not (
-                    waiting(current, skip)
-                    or (turn and waiting(current, skip, turn.round))
+                    waiting(current, skip, hotseat=hotseat)
+                    or (turn and waiting(current, skip, turn.round, hotseat))
                 ):
                     raise ValueError()
                 for index, value in reversed(undo):
                     store(index, value)
-                if plan(read(), rows, skip, turn, base) != operations:
+                if plan(read(), rows, skip, turn, base, hotseat=hotseat) != operations:
                     raise ValueError()
             except Exception:
                 raise ValueError(
@@ -77,7 +79,7 @@ def apply_plan(rows, read, store, guard, skip=False, turn=None, base=None):
     return sum(i >= STACKS and (i - STACKS) % 0x548 == 0x38 for i, _ in operations)
 
 
-def deploy(child, folder, rows, cancel, skip=False, turn=None):
+def deploy(child, folder, rows, cancel, skip=False, turn=None, hotseat=False):
     check_profile(folder)
     # Popen retains the original process handle. Never look up or open a PID.
     handle = w.HANDLE(int(child._handle))
@@ -128,11 +130,11 @@ def deploy(child, folder, rows, cancel, skip=False, turn=None):
         base = manager()
         if not 0x10000 <= base <= 0xFFFFFFFF - SIZE or base % 4:
             continue
-        if waiting(read(), skip):
+        if waiting(read(), skip, hotseat=hotseat):
             if cancel.wait(0.30):
                 break
             guard()
-            moved = apply_plan(rows, read, store, guard, skip, turn, base)
+            moved = apply_plan(rows, read, store, guard, skip, turn, base, hotseat)
             break
     else:
         if skip:
@@ -147,7 +149,7 @@ def deploy(child, folder, rows, cancel, skip=False, turn=None):
 
     cancel.wait(0.20)
     observed = read()
-    if plan(observed, rows, skip, turn, base, True):
+    if plan(observed, rows, skip, turn, base, True, hotseat):
         raise ValueError(
             "Brak powtórnego potwierdzenia pozycji. Zamknij trening i spróbuj ponownie."
         )

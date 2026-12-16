@@ -35,3 +35,9 @@ W pierwszej próbie zapis flagi wykonanego ruchu przed końcem Taktyki przekaza�
 Dla obrońcy odbicie współrzędnych powodowało kolizję na polu 157. Zachowano rzeczywiste pola i dopasowano kotwicę jednostek dwupolowych do strony. W teście 13 oddziałów lokacje były zgodne. Samo odtworzenie premii maksymalnego HP i efektów wymaga dalszych prac.
 
 Weryfikacja obejmuje 12 testów rozmieszczania i tury, 10 testów mostu, 4 testy JavaScript, 631 pozycji z 26 walk w regresji, rzeczywisty odbiornik x86, widok HTML i Chrome ze starterem oraz treningiem w osobnym profilu. Regresja sprawdza dane wejściowe i plan. Nie oznacza 631 uruchomionych gier.
+
+## 0.9.1 · Hot Seat i oblężenia
+
+Uzupełniono rozpoznawanie lokalnych zasobów HotA i rysowanie murów. Przeglądarka korzysta z obu pól dużego oddziału także podczas ruchu i ataku. Starter otwiera lokalny tryb wieloosobowy w oddzielnym profilu. Sprawdza oba znaczniki sterowania i respektuje przewagę Taktyki obrońcy. Dla oblężeń generator tworzy miasto i ustawia poziom fortyfikacji. Warianty przetestowano na Przystani. W pracy nad formatem miasta pomocny był [czytnik H3M w VCMI](https://github.com/vcmi/vcmi/blob/develop/lib/mapping/MapFormatH3M.cpp).
+
+W jednym meczu brak premii +1 HP wszystkich siedmiu oddziałów atakującego wiązał się z niepełnym odczytem wyposażenia. Wcześniejszy i późniejszy odczyt zawierały Ring of Life. Zgodność HP po dodaniu pierścienia sprawdzono w silniku. Korekta jest jawna i wyłączalna, bo nie ma kompletnego odczytu wyposażenia z chwili rozpoczęcia walki.

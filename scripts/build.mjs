@@ -44,6 +44,7 @@ for (const f of [
   "bridge/session.py",
   "bridge/hota.py",
   "bridge/arena.py",
+  "bridge/battlefield.py",
   "bridge/deployment.py",
   "bridge/combat.py",
   "bridge/initiative.py",
@@ -61,7 +62,7 @@ if (nativeReady)
       copyFileSync(src, dst);
   }
 console.log(
-  "Playground 0.9.0 | powtórki:",
+  "Playground 0.9.1 | powtórki:",
   replays.length,
   "| x86:",
   nativeReady ? "build" : "brak, zbuduj moduł natywny",

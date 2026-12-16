@@ -1,6 +1,12 @@
-# H3Cast Playground 0.9.0
+# H3Cast Playground 0.9.1
 
-## Wyniki w grze po pominięciu Taktyki
+## Wyniki w Hot Seat
+
+- Walka 9 pierwszego wbudowanego meczu, akcja 35. Zachowano oryginalne strony i przekazano ruch obrońcy. Odczyt wykazał 13/13 pozycji. Bez korekty artefaktu zgadzało się 6/13 HP. Dodanie Ring of Life do slotu 7 Clancy’ego dało 13/13 zgodnych HP, w tym 5 rannych oddziałów. Osiem oddziałów nadal różniło się efektami. Sprawdzono także osobną próbę z ekspercką Taktyką obrońcy.
+- W meczu z 66 walkami Chrome załadował wszystkie zgłoszone grafiki. HotA otworzyła walki 60 i 61 z balistą oraz oblężenie 66 w lokalnym Hot Seat. Potwierdzono człowieka po obu stronach. Bitwa 66 to fort Przystani. W podglądzie po pierwszej akcji górny mur ma 0 zamiast 2 HP. Próby z cytadelą i zamkiem wykonano na zmienionym poziomie fortyfikacji tej samej Przystani. Pozostałych miast jeszcze nie testowano w grze.
+- W trzech meczach sprawdzono 9633 wystąpienia żywych jednostek dwupolowych bez maszyn. Zajęte pola nie nakładały się. Regresja 631 klatek sprawdza skład i docelowe pola w obu wariantach Taktyki oraz wybór oddziału po jej pominięciu. To test danych.
+
+## Wyniki 0.9.0 w grze po pominięciu Taktyki
 
 Testy w prywatnej kopii HotA 1.8.1 EN z HD Modem na Windowsie. Numery walk w tabeli liczone są od zera. Liczby HP podają liczbę oddziałów ze zgodnym maksymalnym zdrowiem i obrażeniami.
 
@@ -27,6 +33,6 @@ W testach bez uruchamiania każdej bitwy zweryfikowano skład dla 631 pozycji z 
 
 ## Następny krok
 
-Porównać aktywne efekty i maksymalne HP w walce z dwoma bohaterami. Sprawdzić manę, statystyki, morale i kolejność po pierwszym wydanym poleceniu. Rozpoznanie właściwej klatki przeciwnika nie uruchamia jego tury. Nie korzystamy z osobistych zapisów gracza.
+Porównać aktywne efekty i maksymalne HP w walce z dwoma bohaterami. Sprawdzić manę, statystyki, morale i kolejność po pierwszym wydanym poleceniu. Sprawdzić stan zniszczonych fortyfikacji przy wznowieniu oblężenia. Nie korzystamy z osobistych zapisów gracza.
 
 [Plan](MODDING_PLAN.md) · [Dziennik](MODLOG.md) · [Umowa danych](CONTRACT.md)

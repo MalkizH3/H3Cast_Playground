@@ -7,6 +7,7 @@ from .deployment import STACKS, integer
 
 @dataclass(frozen=True)
 class Turn:
+    side: int
     index: int
     slot: int
     round: int
@@ -14,19 +15,23 @@ class Turn:
     flags: tuple
 
 
-def select_turn(q, rows):
+def select_turn(q, rows, hotseat=False):
     actor = q.get("actor")
-    if not actor or actor["side"] != q["side"] or q["state"]["tacticsPhase"]:
+    if (
+        not actor
+        or (not hotseat and actor["side"] != q["side"])
+        or q["state"]["tacticsPhase"]
+    ):
         return None
     src = {
         (u["side"] ^ q["side"], u["slot"]): u
         for u in q["state"]["stacks"]
         if u["alive"]
     }
-    index = next(
-        (i for i, t in enumerate(rows) if t.side == 0 and t.slot == actor["slot"]), None
-    )
-    if index is None or actor != src[0, actor["slot"]]:
+    side = actor["side"] ^ q["side"]
+    team = [t for t in rows if t.side == side]
+    index = next((i for i, t in enumerate(team) if t.slot == actor["slot"]), None)
+    if index is None or actor != src[side, actor["slot"]]:
         raise ValueError("Aktywny oddział nie zgadza się z klatką.")
     phase = q["state"]["waitPhase"]
     number = q["state"]["round"]
@@ -39,21 +44,26 @@ def select_turn(q, rows):
         if type(done) is not bool or type(wait) is not bool or (done and wait):
             raise ValueError("Nieprawidłowy stan oczekiwania.")
         flags.append((int(done) << 2) | (int(wait) << 1))
-    if flags[index]:
+    if flags[rows.index(team[index])]:
         raise ValueError("Wybrany oddział nie jest gotowy do ruchu.")
-    return Turn(index, actor["slot"], number, phase, tuple(flags))
+    return Turn(side, index, actor["slot"], number, phase, tuple(flags))
 
 
 def turn_changes(data, rows, turn, base, confirm):
     # Derive the address only from the verified manager and local stack index.
     # No addresses or offsets are supplied by the replay.
-    def stack(i):
-        if not 0 <= i < integer(data, 0x54BC) <= 7:
+    def stack(side, i):
+        if (
+            side not in (0, 1)
+            or data[0x54A6 + side] != 1
+            or not 0 <= i < integer(data, 0x54BC + 4 * side) <= 7
+        ):
             raise ValueError("Brak wskazanego oddziału gracza.")
-        return base + STACKS + i * 0x548
+        return base + STACKS + (side * 21 + i) * 0x548
 
+    owner = integer(data, 0x132B8)
     active = integer(data, 0x132BC)
-    if unpack_from("<I", data, 0x132C8)[0] != stack(active):
+    if unpack_from("<I", data, 0x132C8)[0] != stack(owner, active):
         raise ValueError("Niespójny odczyt aktywnego oddziału.")
     if not turn:
         return []
@@ -69,14 +79,18 @@ def turn_changes(data, rows, turn, base, confirm):
     for k, value in ((0x13D6C, turn.round), (0x13DE4, int(turn.waiting))):
         if integer(data, k) != value:
             result.append((k, pack("<i", value)))
-    if active != turn.index:
-        # Keep the two intervening fields (human side, auto combat) unchanged.
+    if (owner, active) != (turn.side, turn.index):
         result.append(
             (
-                0x132BC,
-                pack("<I", turn.index)
-                + data[0x132C0:0x132C8]
-                + pack("<I", stack(turn.index)),
+                0x132B8,
+                pack(
+                    "<5I",
+                    turn.side,
+                    turn.index,
+                    turn.side,
+                    0,
+                    stack(turn.side, turn.index),
+                ),
             )
         )
     return result

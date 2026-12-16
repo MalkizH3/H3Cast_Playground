@@ -1,7 +1,8 @@
 import { $, esc, cmd } from "./dom.js";
-import { unitName, key, sides } from "../core/units.js";
-import { filename, pics, label } from "./assets.js";
-import { position } from "./geometry.js";
+import { unitName, key, sides, spriteName } from "../core/units.js";
+import { siegeSprites, siegeStatus } from "./siege.js";
+import { filename, pics, label, fieldName } from "./assets.js";
+import { position, centerOffset, footprint } from "./geometry.js";
 import { findTurn } from "../core/turn.js";
 function names(t, items) {
   return items == null
@@ -92,7 +93,7 @@ export function render(b, i, chosen) {
   $("heroCards").innerHTML = sides
     .map((side) => "<div>" + heroInfo(b, side, s) + "</div>")
     .join("");
-  let bg = pics.get(filename(b.p.battlefieldImage)),
+  let bg = pics.get(fieldName(b.p)),
     cells = "",
     tokens = "",
     figures = [],
@@ -114,6 +115,27 @@ export function render(b, i, chosen) {
     "/>";
   const hex = "0,-26 22,-14 22,14 0,26 -22,14 -22,-14";
   let scene = bg ? image(bg, 0, 0, 800, bg.h) : "";
+  const layers = siegeSprites(b.p, s);
+  const info = $("fortification");
+  info.hidden = !layers.length;
+  info.textContent = siegeStatus(b.p, s);
+  for (const w of layers) {
+    const im = pics.get(w.name);
+    if (!im) continue;
+    figures.push([
+      w.depth,
+      '<g data-wall="' +
+        w.piece +
+        '" data-hp="' +
+        esc(w.health) +
+        '">' +
+        image(im, w.x, w.y, im.w, im.h) +
+        "</g>",
+    ]);
+  }
+  if (layers.length && layers.every((w) => pics.has(w.name)))
+    for (const h of [12, 29, 45, 62, 78, 96, 112, 130, 147, 165, 182])
+      covered.add(h);
   for (let o of records) {
     let im = pics.get(filename(o.sprite));
     if (!im || o.revealed === false) continue;
@@ -125,11 +147,13 @@ export function render(b, i, chosen) {
     ]);
   }
   let reachNow = new Set(frame.reach?.move || []);
+  const selectedCells = new Set(footprint(sel));
+  const occupied = new Set(st.filter((u) => u.alive > 0).flatMap(footprint));
   let obs = new Set((s.obstacles || []).map((o) => o.hex));
   for (let h = 0; h < 187; h++) {
     let [x, y] = xy(h),
       block = obs.has(h) && !covered.has(h),
-      selected = sel?.hex === h;
+      selected = selectedCells.has(h);
     if (h % 17 === 0 || h % 17 === 16) continue;
     if (
       $("grid").checked ||
@@ -166,16 +190,32 @@ export function render(b, i, chosen) {
     let [x, y] = xy(u.hex),
       c = u.side ? "#70ceff" : "#ff9678",
       k = esc(key(u)),
-      title = esc(nameOf(u) + " · " + u.alive + " · pole " + u.hex),
-      im = pics.get(
-        filename(
-          b.frames[0].state.stacks.find((v) => v.creature === u.creature)
-            ?.sprite,
-        ),
-      );
+      title = esc(
+        nameOf(u) + " · " + u.alive + " · " + footprint(u).join(" + "),
+      ),
+      im = pics.get(filename(spriteName(b, u)));
     let flip = u.facing ? u.facing === "left" : !!u.side,
-      dx = u.traits?.doubleWide ? (u.side ? 22 : -22) : 0,
+      dx = centerOffset(u),
       hot = key(u) === chosen;
+    const hit = (fill, stroke = "none", width = 0) =>
+      footprint(u)
+        .map(
+          (h) =>
+            '<polygon data-hex="' +
+            h +
+            '" transform="translate(' +
+            ((h - u.hex) * 44 - dx) +
+            ' 0)" points="' +
+            hex +
+            '" fill="' +
+            fill +
+            '" stroke="' +
+            stroke +
+            '" stroke-width="' +
+            width +
+            '"/>',
+        )
+        .join("");
     let body = "";
     if (u.alive > 0 && im) {
       let scale = Math.min(1, 109 / im.h, (dx ? 90 : 76) / im.w),
@@ -195,9 +235,8 @@ export function render(b, i, chosen) {
           "</g>",
       ]);
       body =
-        '<polygon points="' +
-        hex +
-        '" fill="transparent"/><rect x="-16" y="6" width="32" height="17" rx="4" fill="#101825" stroke="' +
+        hit("transparent") +
+        '<rect x="-16" y="6" width="32" height="17" rx="4" fill="#101825" stroke="' +
         (hot ? "#ffde84" : c) +
         '" stroke-width="' +
         (hot ? 2.5 : 1.5) +
@@ -206,27 +245,24 @@ export function render(b, i, chosen) {
         "</text>";
     } else if (u.alive > 0)
       body =
-        '<polygon points="' +
-        hex +
-        '" fill="' +
-        (u.side ? "#184d74" : "#853e35") +
-        '" stroke="' +
-        (hot ? "#ffda78" : c) +
-        '" stroke-width="' +
-        (hot ? 3 : 1.5) +
-        '"/><text y="-4" font-size="11">' +
+        hit(
+          u.side ? "#184d74" : "#853e35",
+          hot ? "#ffda78" : c,
+          hot ? 3 : 1.5,
+        ) +
+        '<text y="-4" font-size="11">' +
         esc(nameOf(u).slice(0, 4)) +
         '</text><text y="13" font-size="14">' +
         esc(u.alive) +
         "</text>";
-    else if (!st.some((v) => v.alive && v.hex === u.hex))
+    else if (!footprint(u).some((h) => occupied.has(h)))
       body =
         '<text stroke="#111" paint-order="stroke" font-size="22" y="6">†</text><circle r="10" fill="transparent"/>';
     tokens +=
       '<g data-key="' +
       k +
       '" transform="translate(' +
-      x +
+      (x + dx) +
       " " +
       y +
       ')"><title>' +
@@ -261,21 +297,15 @@ export function render(b, i, chosen) {
     )
     .join("");
   $("pick").value = chosen;
-  let icon =
-    sel &&
-    pics.get(
-      filename(
-        b.frames[0].state.stacks.find((x) => x.creature === sel.creature)
-          ?.sprite,
-      ),
-    );
+  let icon = sel && pics.get(filename(spriteName(b, sel)));
   $("mini").hidden = !icon;
   if (icon) $("mini").src = icon.url;
   $("unit").textContent = sel ? nameOf(sel) : "—";
   $("unit").className = sel?.side ? "d" : "a";
   $("details").innerHTML = sel
     ? Object.entries({
-        Pole: sel.hex,
+        [footprint(sel).length === 2 ? "Pola" : "Pole"]:
+          footprint(sel).join(" + ") || "—",
         Liczebność: sel.alive,
         "HP ostatniej": sel.alive ? sel.maxHp - sel.healthLost : 0,
         "Maks. HP": sel.maxHp,

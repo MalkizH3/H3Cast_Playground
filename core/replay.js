@@ -1,12 +1,15 @@
+import { ringHistory } from "./equipment.js";
 import { key, sides } from "./units.js";
 import { locationReader } from "./location.js";
 export function parse(entries) {
-  const locate = locationReader();
+  const locate = locationReader(),
+    history = ringHistory();
   let db = Object.create(null),
     out = [],
     active = new Map();
   for (let { kind, payload: p, source, seq } of entries) {
     const tile = locate(kind, p, source);
+    history.update(source, kind, p);
     enrich({ kind, payload: p, source }, db);
     if (!kind.startsWith("battle.")) continue;
     let id = source + "|" + (kind === "battle.started" ? p.id : p.battle),
@@ -36,6 +39,7 @@ export function parse(entries) {
           },
         ],
       };
+      history.begin(v);
       out.push(v);
       active.set(id, v);
     } else if (v) {
@@ -104,7 +108,7 @@ function enrich({ kind, payload: p, source }, db) {
   let heroes = (db["source:" + source] ??= new Map());
   if (kind === "state.keyframe" || kind === "hero.appeared") {
     for (let h of kind === "state.keyframe" ? p.state.heroes || [] : [p.hero])
-      if (h) heroes.set(h.id, h);
+      if (h) heroes.set(h.id, { ...h });
   } else if (kind.startsWith("hero.")) {
     let h = heroes.get(p.heroId) || {};
     if (kind === "hero.skillsChanged") h.secondarySkills = p.skills;
