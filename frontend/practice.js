@@ -67,10 +67,16 @@ export function openPractice(q, candidates) {
   $("practiceMode").textContent = hotseat
     ? "Lokalny Hot Seat · obie strony sterowane na tym komputerze. Atakujący po lewej, obrońca po prawej."
     : "Trening jednoosobowy";
+  const levelHint =
+    tile?.level === 1
+      ? " · podziemia (Z=1)"
+      : tile?.level === 0
+        ? " · powierzchnia (Z=0)"
+        : "";
   $("terrainHint").textContent = siege
-    ? siege.label
+    ? siege.label + levelHint
     : tile
-      ? "Pole walki z powtórki (" + tile.x + ", " + tile.y + ")."
+      ? "Pole walki z powtórki (" + tile.x + ", " + tile.y + ")" + levelHint
       : "Brak jednoznacznego pola celu · teren zastępczy.";
   const id = ++generation;
   const available =

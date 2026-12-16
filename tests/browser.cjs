@@ -1,6 +1,53 @@
 const assert = require("node:assert/strict"),
   fs = require("fs");
 const { chromium } = require(process.env.PLAYWRIGHT_PATH || "playwright");
+const { gunzipSync, gzipSync } = require("node:zlib");
+function replayFile(index) {
+  const entries = JSON.parse(
+    gunzipSync(
+      Buffer.from(
+        JSON.parse(fs.readFileSync("local/replays.json", "utf8"))[index],
+        "base64",
+      ),
+    ),
+  );
+  const section = gzipSync(JSON.stringify({ entries }));
+  const metadata = Buffer.from(
+    JSON.stringify({
+      format: "h3cast-replay",
+      sections: [
+        { name: "timeline", storedBytes: section.length, codec: "gzip" },
+      ],
+    }),
+  );
+  const prefix = Buffer.alloc(15);
+  prefix.writeUInt32BE(metadata.length, 11);
+  return {
+    name: "trening-" + index + ".h3cast",
+    mimeType: "application/octet-stream",
+    buffer: Buffer.concat([prefix, metadata, section]),
+  };
+}
+async function loadFirst(p) {
+  assert.equal(await p.locator("#match option").count(), 0);
+  assert.equal(await p.locator("#list button").count(), 0);
+  assert.equal(await p.isDisabled("#take"), true);
+  assert.equal(await p.isDisabled("#grid"), true);
+  assert.equal(await p.isEnabled("#openFile"), true);
+  const [picker] = await Promise.all([
+    p.waitForEvent("filechooser"),
+    p.click("#openFile"),
+  ]);
+  await picker.setFiles(replayFile(0));
+  await p.waitForFunction(
+    () =>
+      document.querySelector("#list button") ||
+      document.querySelector("#err").textContent,
+  );
+  assert.equal(await p.innerText("#err"), "");
+  assert.equal(await p.locator("#match option").count(), 1);
+  assert.equal(await p.innerText("#match option"), "trening-0.h3cast");
+}
 (async () => {
   const br = await chromium.launch({
     executablePath:
@@ -17,7 +64,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_PATH || "playwright");
     });
     p.setDefaultTimeout(15000);
     await p.goto(process.argv[2]);
-    await p.waitForSelector("#list button");
+    await loadFirst(p);
     assert.equal(await p.locator("#list button").count(), 9);
     await p.click("#take");
     assert.equal(await p.isChecked("#deploy"), true);
@@ -118,6 +165,12 @@ const { chromium } = require(process.env.PLAYWRIGHT_PATH || "playwright");
       await p.unroute("**/practice");
       await p.click("#back");
     }
+    await p.setInputFiles("#file", replayFile(1));
+    await p.waitForFunction(
+      () => document.querySelectorAll("#list button").length === 17,
+    );
+    await p.selectOption("#match", "0");
+    assert.equal(await p.locator("#list button").count(), 9);
     await p.selectOption("#match", "1");
     assert.equal(await p.locator("#list button").count(), 17);
     await p.click("#end");
@@ -129,7 +182,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_PATH || "playwright");
         require("path").resolve("dist/Playground.html"),
       ).href,
     );
-    await p.waitForSelector("#list button");
+    await loadFirst(p);
     await p.click("#take");
     await p.click("#handoff summary");
     assert.match(await p.innerText("#report"), /Start-H3Cast/);

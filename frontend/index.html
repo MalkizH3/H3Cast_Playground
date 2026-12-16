@@ -15,7 +15,7 @@
       <span class="gold">⬡</span> H3Cast <em>Playground</em>
       <small>0.9.1</small>
     </h1>
-    <select id="match" aria-label="Mecz"></select
+    <select id="match" aria-label="Mecz" hidden></select
     ><button id="openFile">＋ Otwórz .h3cast</button
     ><input id="file" type="file" accept=".h3cast" hidden /><button id="take">
       Zagraj za gracza</button
@@ -42,7 +42,17 @@
     </aside>
     <article>
       <section id="heroes"></section>
-      <svg id="map" viewBox="0 0 800 560"></svg>
+      <svg id="map" viewBox="0 0 800 560">
+        <text
+          x="400"
+          y="280"
+          text-anchor="middle"
+          fill="#ffce77"
+          font-size="21"
+        >
+          Wybierz „Otwórz .h3cast”, aby wczytać mecz
+        </text>
+      </svg>
       <div id="fortification" hidden></div>
       <div id="log"></div>
       <nav>

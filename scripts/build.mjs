@@ -15,14 +15,6 @@ const nativeFiles = ["H3PGReceiver.dll", "H3PGHost.exe"];
 const nativeReady = nativeFiles.every((f) => existsSync("build/" + f));
 if (!nativeReady && nativeFiles.some((f) => existsSync(out + "/" + f)))
   throw Error("Rebuild native components first");
-const replays = existsSync("local/replays.json")
-  ? JSON.parse(read("local/replays.json"))
-  : [];
-if (
-  !Array.isArray(replays) ||
-  !replays.every((x) => typeof x === "string" && /^[a-z0-9+/=]+$/i.test(x))
-)
-  throw Error("Invalid local replay list");
 const pack = await build({
   entryPoints: ["frontend/app.js"],
   bundle: true,
@@ -30,7 +22,6 @@ const pack = await build({
   platform: "browser",
   target: "chrome110",
   charset: "utf8",
-  define: { __LOCAL_REPLAYS__: JSON.stringify(replays) },
 });
 const html = read("frontend/index.html")
   .replace("/*STYLE*/", () => read("frontend/styles.css"))
@@ -62,8 +53,6 @@ if (nativeReady)
       copyFileSync(src, dst);
   }
 console.log(
-  "Playground 0.9.1 | powtórki:",
-  replays.length,
-  "| x86:",
+  "Playground 0.9.1 | x86:",
   nativeReady ? "build" : "brak, zbuduj moduł natywny",
 );

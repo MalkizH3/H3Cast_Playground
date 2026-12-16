@@ -263,10 +263,14 @@ def training(q=None):
 
 def battle_tile(q):
     t = q["initial"].get("practiceTile") if q else None
-    if isinstance(t, dict) and t.get("level") == 0:
-        x, y = t.get("x"), t.get("y")
-        if all(type(v) is int and 1 <= v <= 248 for v in (x, y)):
-            return (x, y)
+    if isinstance(t, dict):
+        x, y, level = t.get("x"), t.get("y"), t.get("level")
+        if (
+            type(level) is int
+            and level in (0, 1)
+            and all(type(v) is int and 1 <= v <= 248 for v in (x, y))
+        ):
+            return (x, y, level)
     return None
 
 
@@ -298,7 +302,9 @@ def encode(rosters, demo, tile=None, siege=None, hotseat=False):
     """HotA 1.8.1 internal training encounter. Only validated numeric roster fields."""
     actors, neutral, ground = rosters
     # H3M hero and garrison templates place the visitable cell one column left of the object origin.
-    tx, ty = tile if tile is not None else ((17, 17) if neutral else (18, 18))
+    tx, ty, level = (
+        tile if tile is not None else ((17, 17, 0) if neutral else (18, 18, 0))
+    )
     if siege:
         tx, ty = 18, 18
     dim = next(d for d in (36, 72, 108, 144, 180, 216, 252) if max(tx, ty) + 3 < d)
@@ -338,7 +344,7 @@ def encode(rosters, demo, tile=None, siege=None, hotseat=False):
     u32(0)
     put(1)
     u32(dim)
-    put(0)
+    put(level)  # H3M hasUnderground flag
     string("Playground")
     string("20 Pikemen vs 30 Goblins" if demo else "H3Cast practice")
     put(1, 0)
@@ -379,8 +385,10 @@ def encode(rosters, demo, tile=None, siege=None, hotseat=False):
     for _ in range(215):
         put(1, 0)
         u32(1)
-    for j in range(dim * dim):
-        put(ground, {1: 12, 11: 0}.get(ground, 49), 0, 0, 0, 0, (j * 7 % 5) & 3)
+    # H3M stores a complete surface before the optional underground layer.
+    for _ in range(level + 1):
+        for j in range(dim * dim):
+            put(ground, {1: 12, 11: 0}.get(ground, 49), 0, 0, 0, 0, (j * 7 % 5) & 3)
     u32(3 if siege else 2 + neutral)
     for a in actors:
         cls = a["cls"]
@@ -412,7 +420,7 @@ def encode(rosters, demo, tile=None, siege=None, hotseat=False):
         zeros(16)
     u32(3 if siege else 2 + neutral)
     if siege:
-        put(tx + 2, ty, 0)
+        put(tx + 2, ty, level)
         u32(2)
         zeros(5)
         u32(3)
@@ -431,13 +439,13 @@ def encode(rosters, demo, tile=None, siege=None, hotseat=False):
     for n, a in enumerate(actors):
         dummy = n and neutral
         if dummy:
-            put(*remote, 0)
+            put(*remote, level)
         elif siege:
-            put(cx, cy + 1 - n, 0)
+            put(cx, cy + 1 - n, level)
         elif neutral:
-            put(cx, cy + 1, 0)
+            put(cx, cy + 1, level)
         else:
-            put(cx - 1 + n, cy, 0)
+            put(cx - 1 + n, cy, level)
         u32(n)
         zeros(5)
         u32(n + 1)
@@ -463,7 +471,7 @@ def encode(rosters, demo, tile=None, siege=None, hotseat=False):
         put(0, 0)
         u32(1)
     if neutral and not siege:
-        put(cx, cy, 0)
+        put(cx, cy, level)
         u32(2)
         zeros(5)
         u32(1)

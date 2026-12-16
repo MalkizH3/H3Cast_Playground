@@ -36,7 +36,7 @@ export function locationReader() {
     if (candidates.length !== 1) return;
     const { x, y, level } = candidates[0];
     if (
-      level === 0 &&
+      (level === 0 || level === 1) &&
       Number.isInteger(x) &&
       Number.isInteger(y) &&
       x >= 1 &&

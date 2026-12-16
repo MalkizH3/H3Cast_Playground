@@ -1,12 +1,13 @@
 import { $, esc, cmd } from "./dom.js";
-import { parse, unzip, readReplay } from "../core/replay.js";
+import { parse, readReplay } from "../core/replay.js";
 import { findTurn } from "../core/turn.js";
 import { mount, loadBattle } from "./assets.js";
 import { buildScene } from "./animation.js";
 import { render } from "./render.js";
 import { connect } from "./bridge.js";
 import { local, installedFiles } from "./installation.js";
-const embedded = __LOCAL_REPLAYS__;
+const battleControls =
+  "main button,main select,main input,#take,#save,#grid,#moves,#cardBtn";
 let games = [],
   bs = [],
   b,
@@ -42,8 +43,9 @@ async function prepare() {
 }
 function game(n) {
   document
-    .querySelectorAll("main button,main select,main input,#take,#save")
+    .querySelectorAll(battleControls)
     .forEach((el) => (el.disabled = false));
+  $("match").hidden = false;
   bs = games[n];
   $("match").value = n;
   $("count").textContent = "WALKI  /  " + bs.length;
@@ -283,7 +285,8 @@ $("folder").onchange = async (e) => {
     let used = await mount(files);
     $("choose").textContent = "Zmień folder Data";
     $("status").title = used.join(", ");
-    await prepare();
+    $("status").textContent = "Podłączono grafiki HotA";
+    if (b) await prepare();
   } catch (x) {
     $("status").textContent = x.message;
   } finally {
@@ -300,13 +303,8 @@ $("cardBtn").onclick = () => {
 };
 async function init() {
   document
-    .querySelectorAll("main button,main select,main input,#take,#save")
+    .querySelectorAll(battleControls)
     .forEach((el) => (el.disabled = true));
-  for (let [n, bytes] of embedded.entries())
-    add(
-      await unzip(Uint8Array.from(atob(bytes), (c) => c.charCodeAt(0))),
-      "Mecz " + (n + 1),
-    );
   if (local) {
     try {
       $("choose").disabled = true;
@@ -322,8 +320,8 @@ async function init() {
       $("choose").disabled = false;
     }
   }
-  if (games.length) game(0);
-  else $("err").textContent = "Otwórz powtórkę .h3cast";
+  // A file may already be open when the starter finishes mounting its archives.
+  if (b) await prepare();
 }
 $("jump").onclick = () => {
   let j = findNext();

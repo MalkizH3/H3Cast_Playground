@@ -178,3 +178,53 @@ test("pierścień wymaga dwóch odczytów i zgodnego bonusu HP, kopia treningowa
     });
   assert.equal(battle.ringCandidates, undefined);
 });
+
+import { locationReader } from "../core/location.js";
+test("pole walki wymaga tego samego poziomu bohatera i celu", () => {
+  const read = locationReader();
+  const battle = {
+    attacker: { heroId: 1 },
+    defender: { heroId: null, stacks: [{ creature: 17 }] },
+  };
+  const target = { x: 66, y: 103 };
+  read(
+    "world.snapshot",
+    {
+      objects: {
+        templates: [{ objectClass: 54, objectSubclass: 17 }],
+        objects: [0, 1].map((level) => ({
+          template: 0,
+          position: { ...target, level },
+        })),
+      },
+    },
+    "blue",
+  );
+  for (const level of [0, 1]) {
+    read(
+      "hero.positionChanged",
+      { heroId: 1, to: { x: 65, y: 103, level } },
+      "blue",
+    );
+    assert.deepEqual(read("battle.started", battle, "blue"), {
+      ...target,
+      level,
+    });
+  }
+  battle.defender.heroId = 2;
+  read(
+    "hero.positionChanged",
+    { heroId: 2, to: { ...target, level: 0 } },
+    "blue",
+  );
+  assert.equal(read("battle.started", battle, "blue"), undefined);
+  read(
+    "hero.positionChanged",
+    { heroId: 2, to: { ...target, level: 1 } },
+    "blue",
+  );
+  assert.deepEqual(read("battle.started", battle, "blue"), {
+    ...target,
+    level: 1,
+  });
+});

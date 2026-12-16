@@ -12,7 +12,7 @@ from bridge.projection import projection
 
 from bridge.arena import scenario, training, Arena
 from bridge.window import matches, stages_for
-from bridge.arena import practice_context
+from bridge.arena import practice_context, battle_tile
 from bridge.battlefield import terrain
 
 
@@ -92,6 +92,38 @@ class PracticeTests(unittest.TestCase):
         )
         self.assertEqual(terrain(dict(battlefieldImage="CmBkLvSt.pcx")), 7)
         self.assertEqual(terrain(dict(battlefieldImage="CmBkWstP.pcx")), 11)
+
+    def test_same_tile_on_surface_and_underground(self):
+        import gzip, struct
+
+        for kind in ("heroes", "garrison", "town"):
+            q = self.encounter()
+            if kind == "garrison":
+                q["side"] = 0
+                q["initial"]["defender"].update(heroId=None, owner=None)
+            if kind == "town":
+                q["initial"].update(siege="fort", battlefieldImage="SGCVBACK.PCX")
+            sizes = []
+            for z in (0, 1):
+                q["initial"]["practiceTile"] = dict(x=21, y=20, level=z)
+                self.assertEqual(battle_tile(q), (21, 20, z))
+                data = gzip.decompress(scenario(q))
+                sizes.append(len(data))
+                self.assertEqual(struct.unpack_from("<IB", data, 38), (36, z))
+                objects = {
+                    "heroes": [(21, 20, 0), (22, 20, 1)],
+                    "garrison": [(22, 21, 0), (31, 31, 1), (22, 20, 2)],
+                    "town": [(20, 18, 2), (19, 19, 0), (19, 18, 1)],
+                }[kind]
+                for x, y, template in objects:
+                    self.assertIn(struct.pack("<BBBI5x", x, y, z, template), data)
+            self.assertEqual(sizes[1] - sizes[0], 36 * 36 * 7)
+
+    def test_invalid_level_is_not_an_underground_flag(self):
+        q = self.encounter()
+        for level in (-1, 2, "1", None, True):
+            q["initial"]["practiceTile"] = dict(x=12, y=25, level=level)
+            self.assertIsNone(battle_tile(q))
 
     def test_fixed_armies(self):
         import gzip, struct
